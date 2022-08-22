@@ -28,6 +28,7 @@ exec guile -e main -s "$0" "$@"
              (ice-9 format)
              ((rnrs) :version (6) #:prefix r6rs:)
              (system vm trace)
+             (scripts utils)
              )
 
 
