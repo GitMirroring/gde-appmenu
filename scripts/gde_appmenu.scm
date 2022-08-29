@@ -30,6 +30,21 @@ exec guile -e main -s "$0" "$@"
              (system vm trace)
              (scripts utils)
              )
+; constant strings
+(define str_applications "applications")
+(define str_xdg_data_dirs "XDG_DATA_DIRS")
+
+; end constant strings
+
+(define (find_files_in_dirs dirs pattern) ; dirs is list of directories, pattern is a regex
+  (append-map (lambda (dir) (find-files dir pattern)) dirs))
+
+(define (find_desktop_files)
+  (let ((data_dirs  (search-path-as-string->list (getenv str_xdg_data_dirs))))
+     (if (null? data_dirs)
+         (#f)
+         (find_files_in_dirs data_dirs ".*desktop$")
+     )))
 
 
 (eval-when (expand load eval)
@@ -92,7 +107,8 @@ exec guile -e main -s "$0" "$@"
                (gtk-main-quit)
                #f))
 
-    (show-all window)))
+    (show-all window)
+    (display (find_desktop_files))))
 
 
 
