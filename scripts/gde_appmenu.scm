@@ -28,6 +28,7 @@ exec guile -e main -s "$0" "$@"
              (ice-9 format)
              ((rnrs) :version (6) #:prefix r6rs:)
              (system vm trace)
+             (sxml simple)
              (scripts utils)
              )
 ; constant strings
@@ -43,7 +44,15 @@ exec guile -e main -s "$0" "$@"
   (let ((data_dirs  (search-path-as-string->list (getenv str_xdg_data_dirs))))
      (if (null? data_dirs)
          (#f)
-         (find_files_in_dirs data_dirs ".*desktop$")
+         (find_files_in_dirs data_dirs ".*\\.desktop$")
+     )))
+
+
+(define (find_menu_files)
+  (let ((data_dirs  (search-path-as-string->list (getenv str_xdg_data_dirs))))
+     (if (null? data_dirs)
+         (#f)
+         (find_files_in_dirs data_dirs ".*\\.menu$")
      )))
 
 
@@ -92,8 +101,17 @@ exec guile -e main -s "$0" "$@"
                      '("EllipsizeMode"))
            )
 
+(define (read_as_xml file_path)
+   (let* ((port (open-input-file file_path)))
+          (xml->sxml port)))
+
 (define (activate-callback app)
-  (let* ((window (make <gtk-application-window>
+  (let* ((menu_files (find_menu_files))
+         (desktop_files (find_desktop_files))
+        (menu_file (list-ref menu_files 0))
+        (menu (read_as_xml menu_file))
+
+         (window (make <gtk-application-window>
                    #:application app
                    #:default-height 50
                    #:default-width 200)))
@@ -107,8 +125,10 @@ exec guile -e main -s "$0" "$@"
                (gtk-main-quit)
                #f))
 
+    (display menu_file)
+    (display menu)
     (show-all window)
-    (display (find_desktop_files))))
+    ))
 
 
 
