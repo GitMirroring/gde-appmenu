@@ -23,37 +23,40 @@ exec guile -e main -s "$0" "$@"
 ;;;     gde_appmenu. If not, see http://www.gnu.org/licenses/.
 
 
-(use-modules (ice-9 hash-table)
+(use-modules (ice-9 format)
+             (ice-9 hash-table)
+             (ice-9 match)
              (ice-9 receive)
-             (ice-9 format)
              ((rnrs) :version (6) #:prefix r6rs:)
              (system vm trace)
              (sxml simple)
              (scripts utils)
              )
-; constant strings
+                                        ; constant strings
 (define str_applications "applications")
 (define str_xdg_data_dirs "XDG_DATA_DIRS")
-
-; end constant strings
+(define str_TOP "*TOP*")
+(define str_menu "Menu")
+(define str_name "Name")
+                                        ; end constant strings
 
 (define (find_files_in_dirs dirs pattern) ; dirs is list of directories, pattern is a regex
   (append-map (lambda (dir) (find-files dir pattern)) dirs))
 
 (define (find_desktop_files)
   (let ((data_dirs  (search-path-as-string->list (getenv str_xdg_data_dirs))))
-     (if (null? data_dirs)
-         (#f)
-         (find_files_in_dirs data_dirs ".*\\.desktop$")
-     )))
+    (if (null? data_dirs)
+        (#f)
+        (find_files_in_dirs data_dirs ".*\\.desktop$")
+        )))
 
 
 (define (find_menu_files)
   (let ((data_dirs  (search-path-as-string->list (getenv str_xdg_data_dirs))))
-     (if (null? data_dirs)
-         (#f)
-         (find_files_in_dirs data_dirs ".*\\.menu$")
-     )))
+    (if (null? data_dirs)
+        (#f)
+        (find_files_in_dirs data_dirs ".*\\.menu$")
+        )))
 
 
 (eval-when (expand load eval)
@@ -101,20 +104,35 @@ exec guile -e main -s "$0" "$@"
                      '("EllipsizeMode"))
            )
 
-(define (read_as_xml file_path)
-   (let* ((port (open-input-file file_path)))
-          (xml->sxml port)))
+(define (read_as_sxml file_path)
+  (let* ((port (open-input-file file_path)))
+    (xml->sxml port)))
 
 (define (activate-callback app)
   (let* ((menu_files (find_menu_files))
          (desktop_files (find_desktop_files))
-        (menu_file (list-ref menu_files 0))
-        (menu (read_as_xml menu_file))
+         (menu_file (list-ref menu_files 0))
+         (menu (read_as_sxml menu_file))
 
          (window (make <gtk-application-window>
                    #:application app
                    #:default-height 50
                    #:default-width 200)))
+    (define (parse_menu tree)
+       (format #t "doing match on '~:a' ~%" tree)
+       (when (not (null? tree))
+         (match tree
+            (('*TOP* menu_item)
+             (parse_menu menu_item))
+            (('Menu  menu_item . rest)
+             (parse_menu menu_item)
+             (parse_menu rest))
+            (('Name . rest)
+             (format #t "Menu: ~:a ~%" (string-append rest)))
+            ((string)
+             #f) ; ignore
+       )
+     ))
     (connect window
              'delete-event
              (lambda (window event)
@@ -125,8 +143,8 @@ exec guile -e main -s "$0" "$@"
                (gtk-main-quit)
                #f))
 
-    (display menu_file)
     (display menu)
+    (parse_menu menu)
     (show-all window)
     ))
 
@@ -142,4 +160,3 @@ exec guile -e main -s "$0" "$@"
     (connect app 'activate activate-callback)
     (let ((status (g-application-run app (length args) args)))
       (exit status))))
-
