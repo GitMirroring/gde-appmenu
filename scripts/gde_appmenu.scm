@@ -30,6 +30,7 @@ exec guile -e main -s "$0" "$@"
              ((rnrs) :version (6) #:prefix r6rs:)
              (system vm trace)
              (sxml simple)
+             (sxml match)
              (scripts utils)
              )
                                         ; constant strings
@@ -105,8 +106,10 @@ exec guile -e main -s "$0" "$@"
            )
 
 (define (read_as_sxml file_path)
-  (let* ((port (open-input-file file_path)))
-    (xml->sxml port)))
+  (let* ((port (open-input-file file_path))
+    (content (xml->sxml port #:trim-whitespace? #t)))
+    (close-input-port port)
+    content))
 
 (define (activate-callback app)
   (let* ((menu_files (find_menu_files))
@@ -121,15 +124,15 @@ exec guile -e main -s "$0" "$@"
     (define (parse_menu tree)
        (format #t "doing match on '~:a' ~%" tree)
        (when (not (null? tree))
-         (match tree
-            (('*TOP* menu_item)
+         (sxml-match tree
+            ((*TOP* ,menu_item)
              (parse_menu menu_item))
-            (('Menu  menu_item . rest)
+            ((Menu  ,menu_item . ,rest)
              (parse_menu menu_item)
-             (parse_menu rest))
-            (('Name . rest)
-             (format #t "Menu: ~:a ~%" (string-append rest)))
-            ((string)
+             (map parse_menu rest))
+            ((Name . ,rest)
+             (format #t "Menu: ~:a ~%" (string-join rest)))
+            (,otherwise
              #f) ; ignore
        )
      ))
