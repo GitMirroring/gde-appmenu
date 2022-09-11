@@ -27,6 +27,7 @@ exec guile -e main -s "$0" "$@"
              (ice-9 hash-table)
              (ice-9 match)
              (ice-9 receive)
+             (oop goops)
              ((rnrs) :version (6) #:prefix r6rs:)
              (system vm trace)
              (sxml simple)
@@ -36,10 +37,41 @@ exec guile -e main -s "$0" "$@"
                                         ; constant strings
 (define str_applications "applications")
 (define str_xdg_data_dirs "XDG_DATA_DIRS")
-(define str_TOP "*TOP*")
-(define str_menu "Menu")
-(define str_name "Name")
                                         ; end constant strings
+; classes
+
+(define-class <menu> ()
+   (name #:init-value "" #:init-keyword #:name #:accessor name)
+   (children #:init-value '() #:accessor children)
+   (parent #:init-value #f #:accessor parent))
+
+(define-method (menu-add-child (parent_menu <menu>) (child_menu <menu>))
+   (set! (parent child_menu) parent_menu)
+   (set! (children parent_menu) (append (children parent_menu) (list child_menu)))
+   (format #t "~:a parent of ~:a ~%" (name parent_menu) (name child_menu))
+    )
+
+(define* (make-menu name_string  #:optional parent)
+   (let ((menu (make <menu> #:name name_string)))
+     (when (not (eq? parent #f))
+        (menu-add-child parent menu))
+     (format #t "new menu with name ~:a ~%" (name menu))
+    menu))
+
+(define top_menu (make-menu "TOP"))
+(define menu_stack (list top_menu))
+(define-method (menu_stack_push (menu_item <menu>))
+     (set! menu_stack (append (list menu_item) menu_stack)))
+
+(define (menu_stack_top)
+     (car menu_stack))
+
+(define (menu_stack_pop)
+   (match menu_stack
+      ((head . rest)
+     (set! menu_stack rest))))
+
+; end classes
 
 (define (find_files_in_dirs dirs pattern) ; dirs is list of directories, pattern is a regex
   (append-map (lambda (dir) (find-files dir pattern)) dirs))
@@ -50,7 +82,6 @@ exec guile -e main -s "$0" "$@"
         (#f)
         (find_files_in_dirs data_dirs ".*\\.desktop$")
         )))
-
 
 (define (find_menu_files)
   (let ((data_dirs  (search-path-as-string->list (getenv str_xdg_data_dirs))))
@@ -129,9 +160,14 @@ exec guile -e main -s "$0" "$@"
              (parse_menu menu_item))
             ((Menu  ,menu_item . ,rest)
              (parse_menu menu_item)
-             (map parse_menu rest))
+             (map parse_menu rest)
+             (menu_stack_pop))
             ((Name . ,rest)
-             (format #t "Menu: ~:a ~%" (string-join rest)))
+             (let* ((name (string-join rest)))
+               (format #t "Menu: ~:a ~%" name)
+              (define new_menu (make-menu name  (menu_stack_top)))
+              (menu_stack_push new_menu)
+               ))
             (,otherwise
              #f) ; ignore
        )
