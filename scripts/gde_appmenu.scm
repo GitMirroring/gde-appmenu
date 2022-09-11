@@ -55,7 +55,6 @@ exec guile -e main -s "$0" "$@"
    (let ((menu (make <menu> #:name name_string)))
      (when (not (eq? parent #f))
         (menu-add-child parent menu))
-     (format #t "new menu with name ~:a ~%" (name menu))
     menu))
 
 (define top_menu (make-menu "TOP"))
@@ -73,21 +72,21 @@ exec guile -e main -s "$0" "$@"
 
 ; end classes
 
-(define (find_files_in_dirs dirs pattern) ; dirs is list of directories, pattern is a regex
+(define (find-files-in-dirs dirs pattern) ; dirs is list of directories, pattern is a regex
   (append-map (lambda (dir) (find-files dir pattern)) dirs))
 
-(define (find_desktop_files)
+(define (find-desktop-files)
   (let ((data_dirs  (search-path-as-string->list (getenv str_xdg_data_dirs))))
     (if (null? data_dirs)
         (#f)
-        (find_files_in_dirs data_dirs ".*\\.desktop$")
+        (find-files-in-dirs data_dirs ".*\\.desktop$")
         )))
 
-(define (find_menu_files)
+(define (find-menu-files)
   (let ((data_dirs  (search-path-as-string->list (getenv str_xdg_data_dirs))))
     (if (null? data_dirs)
         (#f)
-        (find_files_in_dirs data_dirs ".*\\.menu$")
+        (find-files-in-dirs data_dirs ".*\\.menu$")
         )))
 
 
@@ -136,31 +135,31 @@ exec guile -e main -s "$0" "$@"
                      '("EllipsizeMode"))
            )
 
-(define (read_as_sxml file_path)
+(define (read-as-sxml file_path)
   (let* ((port (open-input-file file_path))
     (content (xml->sxml port #:trim-whitespace? #t)))
     (close-input-port port)
     content))
 
 (define (activate-callback app)
-  (let* ((menu_files (find_menu_files))
-         (desktop_files (find_desktop_files))
+  (let* ((menu_files (find-menu-files))
+         (desktop_files (find-desktop-files))
          (menu_file (list-ref menu_files 0))
-         (menu (read_as_sxml menu_file))
+         (menu (read-as-sxml menu_file))
 
          (window (make <gtk-application-window>
                    #:application app
                    #:default-height 50
                    #:default-width 200)))
-    (define (parse_menu tree)
+    (define (parse-menu tree)
        (format #t "doing match on '~:a' ~%" tree)
        (when (not (null? tree))
          (sxml-match tree
             ((*TOP* ,menu_item)
-             (parse_menu menu_item))
+             (parse-menu menu_item))
             ((Menu  ,menu_item . ,rest)
-             (parse_menu menu_item)
-             (map parse_menu rest)
+             (parse-menu menu_item)
+             (map parse-menu rest)
              (menu_stack_pop))
             ((Name . ,rest)
              (let* ((name (string-join rest)))
@@ -183,7 +182,7 @@ exec guile -e main -s "$0" "$@"
                #f))
 
     (display menu)
-    (parse_menu menu)
+    (parse-menu menu)
     (show-all window)
     ))
 
