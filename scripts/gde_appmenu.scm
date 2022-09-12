@@ -35,7 +35,7 @@ exec guile -e main -s "$0" "$@"
              (scripts utils)
              )
                                         ; constant strings
-(define str_applications "applications")
+(define str_applications "Applications")
 (define str_xdg_data_dirs "XDG_DATA_DIRS")
                                         ; end constant strings
 ; classes
@@ -60,7 +60,7 @@ exec guile -e main -s "$0" "$@"
         (menu-add-child parent menu))
     menu))
 
-(define top_menu (make-menu "TOP"))
+(define top_menu (make-menu str_applications))
 (define menu_stack (list top_menu))
 (define-method (menu_stack_push (menu_item <menu>))
      (set! menu_stack (append (list menu_item) menu_stack)))
@@ -174,7 +174,8 @@ exec guile -e main -s "$0" "$@"
             ((Name . ,rest)
              (let ((name (string-join rest)))
                (format #t "Menu: ~:a ~%" name)
-              (define new_menu (make-menu name  (menu_stack_top)))
+              (when (not (equal? name str_applications))
+              (let ((new_menu (make-menu name  (menu_stack_top))))
               (when (not (eq? (parent new_menu) #f))
                  (let ((gtk_menu_item (make <gtk-menu-item> #:label name))
                        (gtk_menu (make <gtk-menu>)))
@@ -183,7 +184,7 @@ exec guile -e main -s "$0" "$@"
                        (gtk-menu-item-set-submenu gtk_menu_item gtk_menu)
                        (gtk-menu-shell-append (gtk-menu (parent new_menu)) gtk_menu_item)))
               (menu_stack_push new_menu)
-               ))
+               ))))
             (,otherwise
              #f) ; ignore
        )
