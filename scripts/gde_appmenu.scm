@@ -38,42 +38,43 @@ exec guile -e main -s "$0" "$@"
 (define str_applications "Applications")
 (define str_xdg_data_dirs "XDG_DATA_DIRS")
                                         ; end constant strings
-; classes
+
+                                        ; classes
 
 (define-class <menu> ()
-   (name #:init-value "" #:init-keyword #:name #:accessor name)
-   (children #:init-value '() #:accessor children)
-   (parent #:init-value #f #:accessor parent)
-   (gtk_mwnu_item #:init-value #f #:accessor gtk-menu-item)
-   (gtk_mwnu #:init-value #f #:accessor gtk-menu)
-   )
+  (name #:init-value "" #:init-keyword #:name #:accessor name)
+  (children #:init-value '() #:accessor children)
+  (parent #:init-value #f #:accessor parent)
+  (gtk_mwnu_item #:init-value #f #:accessor gtk-menu-item)
+  (gtk_mwnu #:init-value #f #:accessor gtk-menu)
+  )
 
 (define-method (menu-add-child (parent_menu <menu>) (child_menu <menu>))
-   (set! (parent child_menu) parent_menu)
-   (set! (children parent_menu) (append (children parent_menu) (list child_menu)))
-   (format #t "~:a parent of ~:a ~%" (name parent_menu) (name child_menu))
-    )
+  (set! (parent child_menu) parent_menu)
+  (set! (children parent_menu) (append (children parent_menu) (list child_menu)))
+  (format #t "~:a parent of ~:a ~%" (name parent_menu) (name child_menu))
+  )
 
 (define* (make-menu name_string  #:optional parent)
-   (let ((menu (make <menu> #:name name_string)))
-     (when (not (eq? parent #f))
-        (menu-add-child parent menu))
+  (let ((menu (make <menu> #:name name_string)))
+    (when (not (eq? parent #f))
+      (menu-add-child parent menu))
     menu))
 
 (define top_menu (make-menu str_applications))
 (define menu_stack (list top_menu))
 (define-method (menu_stack_push (menu_item <menu>))
-     (set! menu_stack (append (list menu_item) menu_stack)))
+  (set! menu_stack (append (list menu_item) menu_stack)))
 
 (define (menu_stack_top)
-     (car menu_stack))
+  (car menu_stack))
 
 (define (menu_stack_pop)
-   (match menu_stack
-      ((head . rest)
-     (set! menu_stack rest))))
+  (match menu_stack
+         ((head . rest)
+          (set! menu_stack rest))))
 
-; end classes
+                                        ; end classes
 
 (define (find-files-in-dirs dirs pattern) ; dirs is list of directories, pattern is a regex
   (append-map (lambda (dir) (find-files dir pattern)) dirs))
@@ -144,7 +145,7 @@ exec guile -e main -s "$0" "$@"
 
 (define (read-as-sxml file_path)
   (let* ((port (open-input-file file_path))
-    (content (xml->sxml port #:trim-whitespace? #t)))
+         (content (xml->sxml port #:trim-whitespace? #t)))
     (close-input-port port)
     content))
 
@@ -162,33 +163,33 @@ exec guile -e main -s "$0" "$@"
          (top_menu_gtk (make <gtk-menu>))
          (top_menu_item_gtk (make <gtk-menu-item> #:label (name top_menu))))
     (define (parse-menu sxml_tree)
-       (format #t "doing match on '~:a' ~%" sxml_tree)
-       (when (not (null? sxml_tree))
-         (sxml-match sxml_tree
-            ((*TOP* ,menu_item)
-             (parse-menu menu_item))
-            ((Menu  ,menu_item . ,rest)
-             (parse-menu menu_item)
-             (map parse-menu rest)
-             (menu_stack_pop))
-            ((Name . ,rest)
-             (let ((name (string-join rest)))
-               (format #t "Menu: ~:a ~%" name)
-              (when (not (equal? name str_applications))
-              (let ((new_menu (make-menu name  (menu_stack_top))))
-              (when (not (eq? (parent new_menu) #f))
-                 (let ((gtk_menu_item (make <gtk-menu-item> #:label name))
-                       (gtk_menu (make <gtk-menu>)))
-                       (set! (gtk-menu-item new_menu) gtk_menu_item)
-                       (set! (gtk-menu new_menu) gtk_menu)
-                       (gtk-menu-item-set-submenu gtk_menu_item gtk_menu)
-                       (gtk-menu-shell-append (gtk-menu (parent new_menu)) gtk_menu_item)))
-              (menu_stack_push new_menu)
-               ))))
-            (,otherwise
-             #f) ; ignore
-       )
-     ))
+      (format #t "doing match on '~:a' ~%" sxml_tree)
+      (when (not (null? sxml_tree))
+        (sxml-match sxml_tree
+                    ((*TOP* ,menu_item)
+                     (parse-menu menu_item))
+                    ((Menu  ,menu_item . ,rest)
+                     (parse-menu menu_item)
+                     (map parse-menu rest)
+                     (menu_stack_pop))
+                    ((Name . ,rest)
+                     (let ((name (string-join rest)))
+                       (format #t "Menu: ~:a ~%" name)
+                       (when (not (equal? name str_applications))
+                         (let ((new_menu (make-menu name  (menu_stack_top))))
+                           (when (not (eq? (parent new_menu) #f))
+                             (let ((gtk_menu_item (make <gtk-menu-item> #:label name))
+                                   (gtk_menu (make <gtk-menu>)))
+                               (set! (gtk-menu-item new_menu) gtk_menu_item)
+                               (set! (gtk-menu new_menu) gtk_menu)
+                               (gtk-menu-item-set-submenu gtk_menu_item gtk_menu)
+                               (gtk-menu-shell-append (gtk-menu (parent new_menu)) gtk_menu_item)))
+                           (menu_stack_push new_menu)
+                           ))))
+                    (,otherwise
+                     #f) ; ignore
+                    )
+        ))
     (connect window
              'delete-event
              (lambda (window event)
