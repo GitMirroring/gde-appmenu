@@ -38,6 +38,8 @@ exec guile -e main -s "$0" "$@"
                                         ; constant strings
 (define str_applications "Applications")
 (define str_xdg_data_dirs "XDG_DATA_DIRS")
+(define str_application "Application")
+(define str_desktop_entry "[Desktop Entry]")
 
 ;; .desktop file fields
 (define str_name "Name")
@@ -69,9 +71,11 @@ exec guile -e main -s "$0" "$@"
 (define menu_name_table (make-hash-table)) ; hash table of name string to menu
 
 (define* (make-menu name_string  #:optional parent)
-  (let ((menu (make <menu> #:name name_string)))
+  (let ((menu (make <menu> #:name name_string))
+        (entry (hash-ref menu_name_table name_string)))
     (when (not (eq? parent #f))
       (menu-add-child parent menu))
+    (r6rs:assert (eq? entry #f)) ; should be #f
     (hash-set! menu_name_table name_string menu)
     menu))
 
@@ -97,6 +101,7 @@ exec guile -e main -s "$0" "$@"
   (gtk_mwnu_item #:init-value #f #:accessor gtk-menu-item)
   )
 
+(define applications '())
                                         ; end classes
 
 (define (find-files-in-dirs dirs pattern) ; dirs is list of directories, pattern is a regex
@@ -216,19 +221,21 @@ exec guile -e main -s "$0" "$@"
                (value "")
                (strs "")
                (eof #f)
-               (app (make <application>)))
+               (in_desktop_entry #f)
+               (application (make <application>)))
 
            (define (process-category category)
             (let ((menu (hash-ref menu_name_table category))
                   (gtk_menu_item #f))
-               (when (and (eq? (gtk-menu-item app) #f)
+               (when (and (eq? (gtk-menu-item application) #f)
                           (not (eq? menu #f)))
-                  (set! gtk_menu_item (make <gtk-menu-item> #:label (name app)))
-                  (set! (gtk-menu-item app) gtk_menu_item)
+                  (set! gtk_menu_item (make <gtk-menu-item> #:label (name application)))
+                  (set! (gtk-menu-item application) gtk_menu_item)
+                  (set! applications (append applications (list application)))
                   (gtk-menu-shell-append (gtk-menu menu) gtk_menu_item)
                   (connect gtk_menu_item 'activate
                       (lambda (_)
-                         (system*  (exec app))
+                         (system*  (exec application))
                       ))))
            )
 
@@ -238,31 +245,45 @@ exec guile -e main -s "$0" "$@"
                (if (eof-object? line)
                  (set! eof #t)
                  (begin
-                    (set! strs (string-tokenize line (char-set-complement (string->char-set "="))))
-                    (when (eq? (length strs) 2)
-                       (set! key (car strs))
-                       (set! value (list-ref strs 1))
-                       (cond
-                          ((equal? key str_name)
-                           (set! (name app) value))
-                          ((equal? key str_exec)
-                           (set! (exec app) value))
-                          ((equal? key str_terminal)
-                           (set! (terminal app) value))
-                          ((equal? key str_type)
-                           (set! (type app) value))
-                          ((equal? key str_categories)
-                           (set! (categories app) (string-tokenize value (char-set-complement (string->char-set ":"))))
-                           (set! (categories app) (append (categories app) (list str_other)))
+                    (if (not in_desktop_entry)
+                       (begin
+                          (when (equal? line str_desktop_entry)
+                             (set! in_desktop_entry #t)))
+                       ; else in desktop entry section
+                       (begin
+                          (if (string-every char-set:whitespace line)
+                              (set! in_desktop_entry #f) ; completes desktop entry section
+                              (begin
+                                (set! strs (string-tokenize line (char-set-complement (string->char-set "="))))
+                                (when (eq? (length strs) 2)
+                                   (set! key (car strs))
+                                   (set! value (list-ref strs 1))
+                                   (cond
+                                      ((equal? key str_name)
+                                       (set! (name application) value))
+                                      ((equal? key str_exec)
+                                       (set! (exec application) value))
+                                      ((equal? key str_terminal)
+                                       (set! (terminal application) value))
+                                      ((equal? key str_type)
+                                       (set! (type application) value))
+                                      ((equal? key str_categories)
+                                       (display value)
+                                       (set! (categories application) (string-tokenize value (char-set-complement (string->char-set ";"))))
+                                       (set! (categories application) (append (categories application) (list str_other))) ; make application appearing in 'Other' if no fitting category found
+                                       )))))))))
 
-                           ))))
-
-                  ))
+                  )
            (close-input-port port)
-           (for-each process-category (categories app))
-           )
+           (when (and (not (string-null? (name application)))
+                      (not (string-null? (exec application)))
+                      (not (equal? (terminal application) "true"))
+                      (equal? (type application) str_application)
+                      )
+              (for-each process-category (categories application)))
+         )
 
-     )
+    )
     (connect window
              'delete-event
              (lambda (window event)
@@ -279,11 +300,13 @@ exec guile -e main -s "$0" "$@"
     (menu_stack_push top_menu)
     (gtk-menu-shell-append top_menu_bar_gtk top_menu_item_gtk)
     (parse-menu menu_sxml)
+    (display desktop_files)
     ;(for-each parse-desktop-file desktop_files)
-    (parse-desktop-file (car desktop_files))
-    (parse-desktop-file (list-ref desktop_files 1))
-    (parse-desktop-file (list-ref desktop_files 2))
-    (parse-desktop-file (list-ref desktop_files 3))
+    (do ((i 0 (+ i 1)))
+        ((>= i 120  #|(length desktop_files)|# ))
+
+        (parse-desktop-file (list-ref desktop_files i)))
+
     (show-all window)
     ))
 
