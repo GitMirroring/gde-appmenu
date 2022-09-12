@@ -43,7 +43,10 @@ exec guile -e main -s "$0" "$@"
 (define-class <menu> ()
    (name #:init-value "" #:init-keyword #:name #:accessor name)
    (children #:init-value '() #:accessor children)
-   (parent #:init-value #f #:accessor parent))
+   (parent #:init-value #f #:accessor parent)
+   (gtk_mwnu_item #:init-value #f #:accessor gtk-menu-item)
+   (gtk_mwnu #:init-value #f #:accessor gtk-menu)
+   )
 
 (define-method (menu-add-child (parent_menu <menu>) (child_menu <menu>))
    (set! (parent child_menu) parent_menu)
@@ -120,6 +123,10 @@ exec guile -e main -s "$0" "$@"
                        "Clipboard"
                        "Label"
                        "ListStore"
+                       "Menu"
+                       "MenuBar"
+                       "MenuItem"
+                       "MenuShell"
                        "ScrolledWindow"
                        "TreeIter"
                        "TreeModel"
@@ -145,16 +152,19 @@ exec guile -e main -s "$0" "$@"
   (let* ((menu_files (find-menu-files))
          (desktop_files (find-desktop-files))
          (menu_file (list-ref menu_files 0))
-         (menu (read-as-sxml menu_file))
+         (menu_sxml (read-as-sxml menu_file))
 
          (window (make <gtk-application-window>
                    #:application app
                    #:default-height 50
-                   #:default-width 200)))
-    (define (parse-menu tree)
-       (format #t "doing match on '~:a' ~%" tree)
-       (when (not (null? tree))
-         (sxml-match tree
+                   #:default-width 200))
+         (top_menu_bar_gtk (make <gtk-menu-bar> #:parent window))
+         (top_menu_gtk (make <gtk-menu>))
+         (top_menu_item_gtk (make <gtk-menu-item> #:label (name top_menu))))
+    (define (parse-menu sxml_tree)
+       (format #t "doing match on '~:a' ~%" sxml_tree)
+       (when (not (null? sxml_tree))
+         (sxml-match sxml_tree
             ((*TOP* ,menu_item)
              (parse-menu menu_item))
             ((Menu  ,menu_item . ,rest)
@@ -162,9 +172,16 @@ exec guile -e main -s "$0" "$@"
              (map parse-menu rest)
              (menu_stack_pop))
             ((Name . ,rest)
-             (let* ((name (string-join rest)))
+             (let ((name (string-join rest)))
                (format #t "Menu: ~:a ~%" name)
               (define new_menu (make-menu name  (menu_stack_top)))
+              (when (not (eq? (parent new_menu) #f))
+                 (let ((gtk_menu_item (make <gtk-menu-item> #:label name))
+                       (gtk_menu (make <gtk-menu>)))
+                       (set! (gtk-menu-item new_menu) gtk_menu_item)
+                       (set! (gtk-menu new_menu) gtk_menu)
+                       (gtk-menu-item-set-submenu gtk_menu_item gtk_menu)
+                       (gtk-menu-shell-append (gtk-menu (parent new_menu)) gtk_menu_item)))
               (menu_stack_push new_menu)
                ))
             (,otherwise
@@ -181,8 +198,12 @@ exec guile -e main -s "$0" "$@"
                (gtk-main-quit)
                #f))
 
-    (display menu)
-    (parse-menu menu)
+    (set! (gtk-menu-item top_menu) top_menu_item_gtk)
+    (set! (gtk-menu top_menu) top_menu_gtk)
+    (gtk-menu-item-set-submenu top_menu_item_gtk top_menu_gtk)
+    (menu_stack_push top_menu)
+    (gtk-menu-shell-append top_menu_bar_gtk top_menu_item_gtk)
+    (parse-menu menu_sxml)
     (show-all window)
     ))
 
