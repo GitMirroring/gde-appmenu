@@ -26,6 +26,7 @@ exec guile -e main -s "$0" "$@"
 (use-modules (ice-9 format)
              (ice-9 hash-table)
              (ice-9 match)
+             (ice-9 rdelim)
              (ice-9 receive)
              (oop goops)
              ((rnrs) :version (6) #:prefix r6rs:)
@@ -37,6 +38,14 @@ exec guile -e main -s "$0" "$@"
                                         ; constant strings
 (define str_applications "Applications")
 (define str_xdg_data_dirs "XDG_DATA_DIRS")
+
+;; .desktop file fields
+(define str_name "Name")
+(define str_categories "Categories")
+(define str_exec "Exec")
+(define str_terminal "Terminal")
+(define str_type "Type")
+
                                         ; end constant strings
 
                                         ; classes
@@ -55,10 +64,13 @@ exec guile -e main -s "$0" "$@"
   (format #t "~:a parent of ~:a ~%" (name parent_menu) (name child_menu))
   )
 
+(define menu_name_table (make-hash-table)) ; hash table of name string to menu
+
 (define* (make-menu name_string  #:optional parent)
   (let ((menu (make <menu> #:name name_string)))
     (when (not (eq? parent #f))
       (menu-add-child parent menu))
+    (hash-set! menu_name_table name_string menu)
     menu))
 
 (define top_menu (make-menu str_applications))
@@ -73,6 +85,15 @@ exec guile -e main -s "$0" "$@"
   (match menu_stack
          ((head . rest)
           (set! menu_stack rest))))
+
+(define-class <application> ()
+  (name #:init-value "" #:init-keyword #:name #:accessor name)
+  (exec #:init-value "" #:accessor exec)
+  (type #:init-value "" #:accessor type)
+  (categories #:init-value '() #:accessor categories)
+  (terminal #:init-value "" #:accessor terminal)
+  (gtk_mwnu_item #:init-value #f #:accessor gtk-menu-item)
+  )
 
                                         ; end classes
 
@@ -128,12 +149,6 @@ exec guile -e main -s "$0" "$@"
                        "MenuBar"
                        "MenuItem"
                        "MenuShell"
-                       "ScrolledWindow"
-                       "TreeIter"
-                       "TreeModel"
-                       "TreeView"
-                       "TreeViewColumn"
-                       "TreeSelection"
                        "main_quit"
                        ))
 
@@ -157,13 +172,13 @@ exec guile -e main -s "$0" "$@"
 
          (window (make <gtk-application-window>
                    #:application app
-                   #:default-height 50
+                   #:default-height 25
                    #:default-width 200))
          (top_menu_bar_gtk (make <gtk-menu-bar> #:parent window))
          (top_menu_gtk (make <gtk-menu>))
          (top_menu_item_gtk (make <gtk-menu-item> #:label (name top_menu))))
     (define (parse-menu sxml_tree)
-      (format #t "doing match on '~:a' ~%" sxml_tree)
+      (format #t "parse_menu on '~:a' ~%" sxml_tree)
       (when (not (null? sxml_tree))
         (sxml-match sxml_tree
                     ((*TOP* ,menu_item)
@@ -190,6 +205,58 @@ exec guile -e main -s "$0" "$@"
                      #f) ; ignore
                     )
         ))
+
+
+    (define (parse-desktop-file file_path)
+        (let ((port (open-input-file file_path))
+               (line "")
+               (key "")
+               (value "")
+               (strs "")
+               (eof #f)
+               (app (make <application>)))
+           (do ()
+               (eof)  ; 'do' loop exit condition
+               (set! line (read-line port))
+               (if (eof-object? line)
+                 (set! eof #t)
+                 (begin
+                    (set! strs (string-tokenize line (char-set-complement (string->char-set "="))))
+                    (when (eq? (length strs) 2)
+                       (set! key (car strs))
+                       (set! value (list-ref strs 1))
+                       (cond
+                          ((equal? key str_name)
+                           (set! (name app) value))
+                          ((equal? key str_exec)
+                           (set! (exec app) value))
+                          ((equal? key str_terminal)
+                           (set! (terminal app) value))
+                          ((equal? key str_type)
+                           (set! (type app) value))
+                          ((equal? key str_categories)
+                           (set! (categories app) (string-tokenize value (char-set-complement (string->char-set ":"))))
+                           ))))
+
+                  ))
+           (close-input-port port)
+           (define (process-category category)
+             (let ((menu (hash-ref menu_name_table category))
+                   (gtk_menu_item #f))
+                (when (not (eq? menu #f))
+                   (set! gtk_menu_item (make <gtk-menu-item> #:label (name app)))
+                   (gtk-menu-shell-append (gtk-menu menu) gtk_menu_item)
+                   (connect gtk_menu_item 'activate
+                       (lambda (_)
+                          (system*  (exec app))
+                       ))))
+
+           )
+
+           (for-each process-category (categories app))
+           )
+
+     )
     (connect window
              'delete-event
              (lambda (window event)
@@ -206,6 +273,8 @@ exec guile -e main -s "$0" "$@"
     (menu_stack_push top_menu)
     (gtk-menu-shell-append top_menu_bar_gtk top_menu_item_gtk)
     (parse-menu menu_sxml)
+    (for-each parse-desktop-file desktop_files)
+
     (show-all window)
     ))
 
