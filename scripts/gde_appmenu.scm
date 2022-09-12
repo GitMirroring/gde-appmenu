@@ -215,6 +215,19 @@ exec guile -e main -s "$0" "$@"
                (strs "")
                (eof #f)
                (app (make <application>)))
+           (define (process-category category)
+            (let ((menu (hash-ref menu_name_table category))
+                  (gtk_menu_item #f))
+               (when (not (eq? menu #f))
+                  (set! gtk_menu_item (make <gtk-menu-item> #:label (name app)))
+                  (set! (gtk-menu-item app) gtk_menu_item)
+                  (gtk-menu-shell-append (gtk-menu menu) gtk_menu_item)
+                  (connect gtk_menu_item 'activate
+                      (lambda (_)
+                         (system*  (exec app))
+                      ))))
+           )
+
            (do ()
                (eof)  ; 'do' loop exit condition
                (set! line (read-line port))
@@ -236,22 +249,11 @@ exec guile -e main -s "$0" "$@"
                            (set! (type app) value))
                           ((equal? key str_categories)
                            (set! (categories app) (string-tokenize value (char-set-complement (string->char-set ":"))))
+                           (set! (categories app) (list "Graphics"))
                            ))))
 
                   ))
            (close-input-port port)
-           (define (process-category category)
-             (let ((menu (hash-ref menu_name_table category))
-                   (gtk_menu_item #f))
-                (when (not (eq? menu #f))
-                   (set! gtk_menu_item (make <gtk-menu-item> #:label (name app)))
-                   (gtk-menu-shell-append (gtk-menu menu) gtk_menu_item)
-                   (connect gtk_menu_item 'activate
-                       (lambda (_)
-                          (system*  (exec app))
-                       ))))
-
-           )
 
            (for-each process-category (categories app))
            )
@@ -273,8 +275,8 @@ exec guile -e main -s "$0" "$@"
     (menu_stack_push top_menu)
     (gtk-menu-shell-append top_menu_bar_gtk top_menu_item_gtk)
     (parse-menu menu_sxml)
-    (for-each parse-desktop-file desktop_files)
-
+    ;(for-each parse-desktop-file desktop_files)
+    (parse-desktop-file (car desktop_files))
     (show-all window)
     ))
 
