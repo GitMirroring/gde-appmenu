@@ -45,6 +45,8 @@ exec guile -e main -s "$0" "$@"
 (define str_exec "Exec")
 (define str_terminal "Terminal")
 (define str_type "Type")
+(define str_other "Other")
+
 
                                         ; end constant strings
 
@@ -215,10 +217,12 @@ exec guile -e main -s "$0" "$@"
                (strs "")
                (eof #f)
                (app (make <application>)))
+
            (define (process-category category)
             (let ((menu (hash-ref menu_name_table category))
                   (gtk_menu_item #f))
-               (when (not (eq? menu #f))
+               (when (and (eq? (gtk-menu-item app) #f)
+                          (not (eq? menu #f)))
                   (set! gtk_menu_item (make <gtk-menu-item> #:label (name app)))
                   (set! (gtk-menu-item app) gtk_menu_item)
                   (gtk-menu-shell-append (gtk-menu menu) gtk_menu_item)
@@ -249,12 +253,12 @@ exec guile -e main -s "$0" "$@"
                            (set! (type app) value))
                           ((equal? key str_categories)
                            (set! (categories app) (string-tokenize value (char-set-complement (string->char-set ":"))))
-                           (set! (categories app) (list "Graphics"))
+                           (set! (categories app) (append (categories app) (list str_other)))
+
                            ))))
 
                   ))
            (close-input-port port)
-
            (for-each process-category (categories app))
            )
 
@@ -277,6 +281,9 @@ exec guile -e main -s "$0" "$@"
     (parse-menu menu_sxml)
     ;(for-each parse-desktop-file desktop_files)
     (parse-desktop-file (car desktop_files))
+    (parse-desktop-file (list-ref desktop_files 1))
+    (parse-desktop-file (list-ref desktop_files 2))
+    (parse-desktop-file (list-ref desktop_files 3))
     (show-all window)
     ))
 
