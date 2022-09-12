@@ -225,18 +225,19 @@ exec guile -e main -s "$0" "$@"
                (application (make <application>)))
 
            (define (process-category category)
-            (let ((menu (hash-ref menu_name_table category))
-                  (gtk_menu_item #f))
-               (when (and (eq? (gtk-menu-item application) #f)
-                          (not (eq? menu #f)))
-                  (set! gtk_menu_item (make <gtk-menu-item> #:label (name application)))
-                  (set! (gtk-menu-item application) gtk_menu_item)
-                  (set! applications (append applications (list application)))
-                  (gtk-menu-shell-append (gtk-menu menu) gtk_menu_item)
-                  (connect gtk_menu_item 'activate
-                      (lambda (_)
-                         (system*  (exec application))
-                      ))))
+             (when (not (string-null? category))
+              (let ((menu (hash-ref menu_name_table category))
+                    (gtk_menu_item #f))
+                 (when (and (eq? (gtk-menu-item application) #f)
+                            (not (eq? menu #f)))
+                    (set! gtk_menu_item (make <gtk-menu-item> #:label (name application)))
+                    (set! (gtk-menu-item application) gtk_menu_item)
+                    (set! applications (append applications (list application)))
+                    (gtk-menu-shell-append (gtk-menu menu) gtk_menu_item)
+                    (connect gtk_menu_item 'activate
+                        (lambda (_)
+                           (system*  (exec application))
+                        )))))
            )
 
            (do ()
@@ -303,7 +304,7 @@ exec guile -e main -s "$0" "$@"
     (display desktop_files)
     ;(for-each parse-desktop-file desktop_files)
     (do ((i 0 (+ i 1)))
-        ((>= i 120  #|(length desktop_files)|# ))
+        ((>= i 240  #|(length desktop_files)|# ))
 
         (parse-desktop-file (list-ref desktop_files i)))
 
