@@ -152,12 +152,12 @@ exec guile -e main -s "$0" "$@"
 (define (activate-callback app)
   (let* ((menu_files (find-menu-files))
          (desktop_files (find-desktop-files))
-         (menu_file (list-ref menu_files 0))
+         (menu_file (car menu_files))
          (menu_sxml (read-as-sxml menu_file))
 
          (window (make <gtk-application-window>
                    #:application app
-                   #:default-height 50
+                   #:default-height 22 ; TODO: adjust per current font size
                    #:default-width 200))
          (top_menu_bar_gtk (make <gtk-menu-bar> #:parent window))
          (top_menu_gtk (make <gtk-menu>))
@@ -170,7 +170,7 @@ exec guile -e main -s "$0" "$@"
                      (parse-menu menu_item))
                     ((Menu  ,menu_item . ,rest)
                      (parse-menu menu_item)
-                     (map parse-menu rest)
+                     (for-each parse-menu rest)
                      (menu_stack_pop))
                     ((Name . ,rest)
                      (let ((name (string-join rest)))
