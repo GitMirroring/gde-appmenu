@@ -228,10 +228,8 @@ exec guile -e main -s "$0" "$@"
                     (gtk-menu-shell-append (gtk-menu menu) gtk_menu_item)
                     (connect gtk_menu_item 'activate
                         (lambda (_)
-                           (let ((pipe (open-output-pipe  (exec application))))
-                              (close-pipe pipe))
-                        )))))
-           )
+                            (system* (exec application))))
+                        ))))
            (set! value (read-desktop-file-value file_path str_name))
            (set! application (hash-ref application_name_table value))
            (when (eq? application #f)
