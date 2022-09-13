@@ -64,7 +64,7 @@
             search-error-file
 
             read-desktop-file-value ; from jaro
-
+            substring-replace
 ))
 
 
@@ -301,5 +301,10 @@ found, an exception is raised."
 
 (define (read-desktop-file-value desktop-file key)
   (read-ini-value  desktop-file "Desktop Entry" key))
+
+
+(define (substring-replace str sub rep)
+  "Replace all occurrences of SUB in STR with REP"
+  (regexp-substitute/global #f sub str 'pre rep 'post))
 
 

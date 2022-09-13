@@ -241,6 +241,7 @@ exec guile -e main -s "$0" "$@"
            (set! value (read-desktop-file-value file_path str_name))
            (set! (name application) value)
            (set! value (read-desktop-file-value file_path str_exec))
+           (set! value (string-trim-both (substring-replace value "(%f|%F|%u|%U)" "")))
            (set! (exec application) value)
            (set! value (read-desktop-file-value file_path str_terminal))
            (set! (terminal application) value)
@@ -279,7 +280,7 @@ exec guile -e main -s "$0" "$@"
     (display desktop_files)
     ;(for-each parse-desktop-file desktop_files)
     (do ((i 0 (+ i 1)))
-        ((>= i 240  #|(length desktop_files)|# ))
+        ((>= i 200  #|(length desktop_files)|# ))
 
         (parse-desktop-file (list-ref desktop_files i)))
 
