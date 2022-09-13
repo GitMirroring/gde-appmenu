@@ -63,6 +63,8 @@
             search-error-path
             search-error-file
 
+            read-desktop-file-value ; from jaro
+
 ))
 
 
@@ -274,5 +276,31 @@ found, an exception is raised."
          (raise (condition
                  (&search-error (path directories) (file directory))))))))
 
-
+
+; from jaro, https://github.com/isamert/jaro  GPL3'd by İsa Mert Gürbüz
+(define (read-ini-value file group key)
+  (define current-group #f)
+  (with-input-from-file file
+    (λ ()
+      (let loop ((line (read-line)))
+        (if (not (eof-object? line))
+            (begin
+              (set! line (string-trim-both line))
+              (display line) (newline)
+              (cond
+               ((or (string-null? line) (equal? (string-ref line 0) #\;)) (loop (read-line)))
+               ((equal? (string-ref line 0) #\#)  (loop (read-line)))
+               ((and (equal? (string-ref line 0) #\[)
+                     (equal? (string-ref line (1- (string-length line))) #\])) (set! current-group (substring line 1 (1- (string-length line))))
+                                                                               (loop (read-line)))
+               (else (let ((line-data (string-split line #\=)))
+                       (if (and (equal? (car line-data) key)
+                                (equal? current-group group))
+                           (cadr line-data)
+                           (loop (read-line)))))))
+            "")))))
+
+(define (read-desktop-file-value desktop-file key)
+  (read-ini-value  desktop-file "Desktop Entry" key))
+
 

@@ -215,14 +215,9 @@ exec guile -e main -s "$0" "$@"
 
 
     (define (parse-desktop-file file_path)
-        (let ((port (open-input-file file_path))
-               (line "")
-               (key "")
-               (value "")
-               (strs "")
-               (eof #f)
-               (in_desktop_entry #f)
-               (application (make <application>)))
+        (let ((value "")
+              (strs "")
+              (application (make <application>)))
 
            (define (process-category category)
              (when (not (string-null? category))
@@ -239,43 +234,20 @@ exec guile -e main -s "$0" "$@"
                            (system*  (exec application))
                         )))))
            )
+           (format #t "process ~:a ~%" file_path)
+           (set! value (read-desktop-file-value file_path str_name))
+           (set! (name application) value)
+           (set! value (read-desktop-file-value file_path str_exec))
+           (set! (exec application) value)
+           (set! value (read-desktop-file-value file_path str_terminal))
+           (set! (terminal application) value)
+           (set! value (read-desktop-file-value file_path str_type))
+           (set! (type application) value)
+           (set! value (read-desktop-file-value file_path str_categories))
+           (set! (categories application) (string-tokenize value (char-set-complement (string->char-set ";"))))
+           (set! (categories application) (append (categories application) (list str_other))) ; make application appearing in 'Other' if no fitting category found
 
-           (do ()
-               (eof)  ; 'do' loop exit condition
-               (set! line (read-line port))
-               (if (eof-object? line)
-                 (set! eof #t)
-                 (begin
-                    (if (not in_desktop_entry)
-                       (begin
-                          (when (equal? line str_desktop_entry)
-                             (set! in_desktop_entry #t)))
-                       ; else in desktop entry section
-                       (begin
-                          (if (string-every char-set:whitespace line)
-                              (set! in_desktop_entry #f) ; completes desktop entry section
-                              (begin
-                                (set! strs (string-tokenize line (char-set-complement (string->char-set "="))))
-                                (when (eq? (length strs) 2)
-                                   (set! key (car strs))
-                                   (set! value (list-ref strs 1))
-                                   (cond
-                                      ((equal? key str_name)
-                                       (set! (name application) value))
-                                      ((equal? key str_exec)
-                                       (set! (exec application) value))
-                                      ((equal? key str_terminal)
-                                       (set! (terminal application) value))
-                                      ((equal? key str_type)
-                                       (set! (type application) value))
-                                      ((equal? key str_categories)
-                                       (display value)
-                                       (set! (categories application) (string-tokenize value (char-set-complement (string->char-set ";"))))
-                                       (set! (categories application) (append (categories application) (list str_other))) ; make application appearing in 'Other' if no fitting category found
-                                       )))))))))
 
-                  )
-           (close-input-port port)
            (when (and (not (string-null? (name application)))
                       (not (string-null? (exec application)))
                       (not (equal? (terminal application) "true"))
