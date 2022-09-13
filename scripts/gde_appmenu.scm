@@ -26,6 +26,7 @@ exec guile -e main -s "$0" "$@"
 (use-modules (ice-9 format)
              (ice-9 hash-table)
              (ice-9 match)
+             (ice-9 popen)
              (ice-9 rdelim)
              (ice-9 receive)
              (oop goops)
@@ -104,14 +105,14 @@ exec guile -e main -s "$0" "$@"
   (gtk_mwnu_item #:init-value #f #:accessor gtk-menu-item)
   )
 
-(define applications '())
+(define application_name_table (make-hash-table)) ; hash table of name string to application
                                         ; end classes
 
 (define (find-files-in-dirs dirs pattern) ; dirs is list of directories, pattern is a regex
   (append-map (lambda (dir) (find-files dir pattern)) dirs))
 
 (define (find-desktop-files)
-  (let ((data_dirs  (list "/usr/share/applications" (string-append (getenv str_home) "/.local/share/applications") )))
+  (let ((data_dirs  (list  (string-append (getenv str_home) "/.local/share/applications")  "/usr/share/applications")))
     (if (null? data_dirs)
         (#f)
         (find-files-in-dirs data_dirs ".*\\.desktop$")
@@ -149,12 +150,6 @@ exec guile -e main -s "$0" "$@"
                        (gi-import-by-name "Gtk" name))
                      '("Application"
                        "ApplicationWindow"
-                       "Box"
-                       "Button"
-                       "CellRendererText"
-                       "Clipboard"
-                       "Label"
-                       "ListStore"
                        "Menu"
                        "MenuBar"
                        "MenuItem"
@@ -220,7 +215,7 @@ exec guile -e main -s "$0" "$@"
     (define (parse-desktop-file file_path)
         (let ((value "")
               (strs "")
-              (application (make <application>)))
+              (application #f))
 
            (define (process-category category)
              (when (not (string-null? category))
@@ -230,34 +225,37 @@ exec guile -e main -s "$0" "$@"
                             (not (eq? menu #f)))
                     (set! gtk_menu_item (make <gtk-menu-item> #:label (name application)))
                     (set! (gtk-menu-item application) gtk_menu_item)
-                    (set! applications (append applications (list application)))
                     (gtk-menu-shell-append (gtk-menu menu) gtk_menu_item)
                     (connect gtk_menu_item 'activate
                         (lambda (_)
-                           (system*  (exec application))
+                           (let ((pipe (open-output-pipe  (exec application))))
+                              (close-pipe pipe))
                         )))))
            )
-           (format #t "process ~:a ~%" file_path)
            (set! value (read-desktop-file-value file_path str_name))
-           (set! (name application) value)
-           (set! value (read-desktop-file-value file_path str_exec))
-           (set! value (string-trim-both (substring-replace value "(%f|%F|%u|%U)" "")))
-           (set! (exec application) value)
-           (set! value (read-desktop-file-value file_path str_terminal))
-           (set! (terminal application) value)
-           (set! value (read-desktop-file-value file_path str_type))
-           (set! (type application) value)
-           (set! value (read-desktop-file-value file_path str_categories))
-           (set! (categories application) (string-tokenize value (char-set-complement (string->char-set ";"))))
-           (set! (categories application) (append (categories application) (list str_other))) ; make application appearing in 'Other' if no fitting category found
+           (set! application (hash-ref application_name_table value))
+           (when (eq? application #f)
+             (set! application (make <application>))
+             (set! (name application) value)
+             (hash-set! application_name_table value application)
+             (set! value (read-desktop-file-value file_path str_exec))
+             (set! value (string-trim-both (substring-replace value "(%f|%F|%u|%U)" "")))
+             (set! (exec application) value)
+             (set! value (read-desktop-file-value file_path str_terminal))
+             (set! (terminal application) value)
+             (set! value (read-desktop-file-value file_path str_type))
+             (set! (type application) value)
+             (set! value (read-desktop-file-value file_path str_categories))
+             (set! (categories application) (string-tokenize value (char-set-complement (string->char-set ";"))))
+             (set! (categories application) (append (categories application) (list str_other))) ; make application appearing in 'Other' if no fitting category found
 
 
-           (when (and (not (string-null? (name application)))
-                      (not (string-null? (exec application)))
-                      (not (equal? (terminal application) "true"))
-                      (equal? (type application) str_application)
-                      )
-              (for-each process-category (categories application)))
+             (when (and (not (string-null? (name application)))
+                        (not (string-null? (exec application)))
+                        (not (equal? (terminal application) "true"))
+                        (equal? (type application) str_application)
+                        )
+                (for-each process-category (categories application))))
          )
 
     )
@@ -280,7 +278,7 @@ exec guile -e main -s "$0" "$@"
     (display desktop_files)
     ;(for-each parse-desktop-file desktop_files)
     (do ((i 0 (+ i 1)))
-        ((>= i 200  #|(length desktop_files)|# ))
+        ((>= i 150  #|(length desktop_files)|# ))
 
         (parse-desktop-file (list-ref desktop_files i)))
 
