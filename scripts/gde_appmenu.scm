@@ -35,7 +35,10 @@ exec guile -e main -s "$0" "$@"
              (sxml match)
              (scripts utils)
              )
+
+(setlocale LC_ALL "")
                                         ; constant strings
+(define str_home "HOME")
 (define str_applications "Applications")
 (define str_xdg_data_dirs "XDG_DATA_DIRS")
 (define str_application "Application")
@@ -108,7 +111,7 @@ exec guile -e main -s "$0" "$@"
   (append-map (lambda (dir) (find-files dir pattern)) dirs))
 
 (define (find-desktop-files)
-  (let ((data_dirs  (search-path-as-string->list (getenv str_xdg_data_dirs))))
+  (let ((data_dirs  (list "/usr/share/applications" (string-append (getenv str_home) "/.local/share/applications") )))
     (if (null? data_dirs)
         (#f)
         (find-files-in-dirs data_dirs ".*\\.desktop$")

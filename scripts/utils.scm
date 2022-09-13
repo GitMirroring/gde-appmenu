@@ -286,7 +286,6 @@ found, an exception is raised."
         (if (not (eof-object? line))
             (begin
               (set! line (string-trim-both line))
-              (display line) (newline)
               (cond
                ((or (string-null? line) (equal? (string-ref line 0) #\;)) (loop (read-line)))
                ((equal? (string-ref line 0) #\#)  (loop (read-line)))
