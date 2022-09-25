@@ -30,6 +30,7 @@ exec guile -e main -s "$0" "$@"
              (ice-9 rdelim)
              (ice-9 receive)
              (oop goops)
+             (os process)  ; from guile-lib
              ((rnrs) :version (6) #:prefix r6rs:)
              (system vm trace)
              (sxml simple)
@@ -228,7 +229,7 @@ exec guile -e main -s "$0" "$@"
                     (gtk-menu-shell-append (gtk-menu menu) gtk_menu_item)
                     (connect gtk_menu_item 'activate
                         (lambda (_)
-                            (system* (exec application))))
+                            (run-concurrently (exec application))))
                         ))))
            (set! value (read-desktop-file-value file_path str_name))
            (set! application (hash-ref application_name_table value))
