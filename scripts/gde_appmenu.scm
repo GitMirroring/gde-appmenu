@@ -230,8 +230,8 @@ exec guile -e main -s "$0" "$@"
                     (connect gtk_menu_item 'activate
                         (lambda (_)
                             (let* ((cmd_line (exec application))
-                                  (cmd_invoke (append '(run-concurrently) (string-split cmd_line char-set:whitespace))))
-                               (format #t "run '~a ~%'" cmd_line)
+                                  (cmd_invoke `(run-concurrently ,@(string-split cmd_line char-set:whitespace))))
+                               (format #t "run '~:a' ~%" cmd_line)
                                (primitive-eval cmd_invoke))))
                         ))))
            (set! value (read-desktop-file-value file_path str_name))
