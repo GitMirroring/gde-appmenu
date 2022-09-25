@@ -63,6 +63,8 @@ exec guile -e main -s "$0" "$@"
   (name #:init-value "" #:init-keyword #:name #:accessor name)
   (children #:init-value '() #:accessor children)
   (parent #:init-value #f #:accessor parent)
+  (+category #:init-value '() #:accessor +category)
+  (-category #:init-value '() #:accessor -category)
   (gtk_mwnu_item #:init-value #f #:accessor gtk-menu-item)
   (gtk_mwnu #:init-value #f #:accessor gtk-menu)
   )
@@ -184,6 +186,9 @@ exec guile -e main -s "$0" "$@"
          (top_menu_gtk (make <gtk-menu>))
          (top_menu_item_gtk (make <gtk-menu-item> #:label (name top_menu))))
     (define (parse-menu sxml_tree)
+      (let ((in_category #f)
+            (in_and #f)
+            (in_not #f))
       (format #t "parse_menu on '~:a' ~%" sxml_tree)
       (when (not (null? sxml_tree))
         (sxml-match sxml_tree
@@ -207,10 +212,30 @@ exec guile -e main -s "$0" "$@"
                                (gtk-menu-shell-append (gtk-menu (parent new_menu)) gtk_menu_item)))
                            (menu_stack_push new_menu)
                            ))))
+                    ((Include . ,rest)
+                      (set! in_category #t)
+                      (for-each parse-menu rest)
+                      (set! in_category #f))
+                    ((And . ,rest)
+                      (when (eq? in_category #t)
+                      (set! in_and #t)
+                      (for-each parse-menu rest)
+                      (set! in_and #f)))
+                    ((Not . ,rest)
+                      (when (eq? in_category #t)
+                      (set! in_not #t)
+                      (for-each parse-menu rest)
+                      (set! in_not #f)))
+                    ((Category ,category)
+                      (when (eq? in_category #t)
+                        (cond
+                           ((in_and) (append! (+category (menu_stack_top)) (list category)))
+                           ((in_not) (append! (-category (menu_stack_top)) (list category))))))
                     (,otherwise
                      #f) ; ignore
                     )
-        ))
+        )))
+
 
 
     (define (parse-desktop-file file_path)
@@ -249,9 +274,9 @@ exec guile -e main -s "$0" "$@"
              (set! (type application) value)
              (set! value (read-desktop-file-value file_path str_categories))
              (set! (categories application) (string-tokenize value (char-set-complement (string->char-set ";"))))
-             (set! (categories application) (append (categories application) (list str_other))) ; make application appearing in 'Other' if no fitting category found
+             (set! (categories application) (append (categories application) (list str_application))) ; make application appearing in 'Other' if no fitting category found
 
-
+             (format #t "app name:  ~:a   categories ~:a ~%" (name application) (categories application))
              (when (and (not (string-null? (name application)))
                         (not (string-null? (exec application)))
                         (not (equal? (terminal application) "true"))
