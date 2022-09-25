@@ -229,7 +229,10 @@ exec guile -e main -s "$0" "$@"
                     (gtk-menu-shell-append (gtk-menu menu) gtk_menu_item)
                     (connect gtk_menu_item 'activate
                         (lambda (_)
-                            (run-concurrently (exec application))))
+                            (let* ((cmd_line (exec application))
+                                  (cmd_invoke (append '(run-concurrently) (string-split cmd_line char-set:whitespace))))
+                               (format #t "run '~a ~%'" cmd_line)
+                               (primitive-eval cmd_invoke))))
                         ))))
            (set! value (read-desktop-file-value file_path str_name))
            (set! application (hash-ref application_name_table value))
