@@ -32,6 +32,7 @@ exec guile -e main -s "$0" "$@"
              (oop goops)
              (os process)  ; from guile-lib
              ((rnrs) :version (6) #:prefix r6rs:)
+             (srfi srfi-1)
              (system vm trace)
              (sxml simple)
              (sxml match)
@@ -75,15 +76,13 @@ exec guile -e main -s "$0" "$@"
   (format #t "~:a parent of ~:a ~%" (name parent_menu) (name child_menu))
   )
 
-(define menu_name_table (make-hash-table)) ; hash table of name string to menu
+(define menu_list '())
 
 (define* (make-menu name_string  #:optional parent)
-  (let ((menu (make <menu> #:name name_string))
-        (entry (hash-ref menu_name_table name_string)))
+  (let ((menu (make <menu> #:name name_string)))
     (when (not (eq? parent #f))
       (menu-add-child parent menu))
-    (r6rs:assert (eq? entry #f)) ; should be #f
-    (hash-set! menu_name_table name_string menu)
+    (set! menu_list (append menu_list (list menu)))  ; add to global menu list
     menu))
 
 (define top_menu (make-menu str_applications))
@@ -243,9 +242,27 @@ exec guile -e main -s "$0" "$@"
               (strs "")
               (application #f))
 
-           (define (process-category category)
-             (when (not (string-null? category))
-              (let ((menu (hash-ref menu_name_table category))
+           (define (first-matching-menu categories)
+              (let search ((menus menu_list))
+                 (define (matching menu)
+                    (let ((p (lset-intersection eqv? categories (+category menu)))
+                          (n (lset-intersection eqv? categories (-category menu))))
+                     (if (and (null? n) (not (null? p)))
+                       #t
+                       #f)))
+                 (define m1 #f) ; (car menus))
+                 (define mrest #f) ; (cdr menus))
+                 (format #t "menus: '~:a' ~%"  menus) ;???
+                 (set! m1 (car menus))
+                 (set! mrest  (cdr menus))
+                 (if (matching m1)
+                    (m1)
+                    (if (null? mrest)
+                      #f
+                      (search mrest)))))
+
+           (define (process-categories categories)
+              (let ((menu (first-matching-menu categories))
                     (gtk_menu_item #f))
                  (when (and (eq? (gtk-menu-item application) #f)
                             (not (eq? menu #f)))
@@ -258,7 +275,7 @@ exec guile -e main -s "$0" "$@"
                                   (cmd_invoke `(run-concurrently ,@(string-split cmd_line char-set:whitespace))))
                                (format #t "run '~:a' ~%" cmd_line)
                                (primitive-eval cmd_invoke))))
-                        ))))
+                        )))
            (set! value (read-desktop-file-value file_path str_name))
            (set! application (hash-ref application_name_table value))
            (when (eq? application #f)
@@ -282,7 +299,7 @@ exec guile -e main -s "$0" "$@"
                         (not (equal? (terminal application) "true"))
                         (equal? (type application) str_application)
                         )
-                (for-each process-category (categories application))))
+                (process-categories (categories application))))
          )
 
     )
@@ -302,6 +319,7 @@ exec guile -e main -s "$0" "$@"
     (menu_stack_push top_menu)
     (gtk-menu-shell-append top_menu_bar_gtk top_menu_item_gtk)
     (parse-menu menu_sxml)
+    (format #t "menus: '~:a' ~%"  menu_list) ;???
     (display desktop_files)
     ;(for-each parse-desktop-file desktop_files)
     (do ((i 0 (+ i 1)))
