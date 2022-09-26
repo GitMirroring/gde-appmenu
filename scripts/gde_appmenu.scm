@@ -185,9 +185,6 @@ exec guile -e main -s "$0" "$@"
          (top_menu_gtk (make <gtk-menu>))
          (top_menu_item_gtk (make <gtk-menu-item> #:label (name top_menu))))
     (define (parse-menu sxml_tree)
-      (let ((in_category #f)
-            (in_and #f)
-            (in_not #f))
       (format #t "parse_menu on '~:a' ~%" sxml_tree)
       (when (not (null? sxml_tree))
         (sxml-match sxml_tree
@@ -211,29 +208,32 @@ exec guile -e main -s "$0" "$@"
                                (gtk-menu-shell-append (gtk-menu (parent new_menu)) gtk_menu_item)))
                            (menu_stack_push new_menu)
                            ))))
-                    ((Include . ,rest)
-                      (set! in_category #t)
-                      (for-each parse-menu rest)
-                      (set! in_category #f))
-                    ((And . ,rest)
-                      (when (eq? in_category #t)
-                      (set! in_and #t)
-                      (for-each parse-menu rest)
-                      (set! in_and #f)))
-                    ((Not . ,rest)
-                      (when (eq? in_category #t)
-                      (set! in_not #t)
-                      (for-each parse-menu rest)
-                      (set! in_not #f)))
+                    ((Include ,category  . ,rest)
+                       (format #t "Include ~:a ~%" rest)
+                     (parse-menu category)
+                      (for-each parse-menu rest))
+                    ((And  ,category  . ,rest)
+                       (format #t "And ~:a ~:a ~%" category rest)
+                      (parse-menu category)
+                      (for-each parse-menu rest))
+                    ((Not (Category ,category))
+                       (format #t "Not Category ~:a ~%" category)
+                       (set! (-category (menu_stack_top)) (append (-category (menu_stack_top)) (list category))))
                     ((Category ,category)
-                      (when (eq? in_category #t)
-                        (cond
-                           ((in_and) (append! (+category (menu_stack_top)) (list category)))
-                           ((in_not) (append! (-category (menu_stack_top)) (list category))))))
+                       (format #t "Category ~:a ~%" category)
+                       (set! (+category (menu_stack_top)) (append (+category (menu_stack_top)) (list category))))
+
+                    ((Directory ,directory)
+                       (format #t "Directory ~:a ~%" directory)
+                       #t ) ; TODO
+                    ((Filename ,filename)
+                       (format #t "Filename ~:a ~%" filename)
+                       #t ) ; TODO
+
                     (,otherwise
                      #f) ; ignore
                     )
-        )))
+        ))
 
 
 
@@ -250,13 +250,11 @@ exec guile -e main -s "$0" "$@"
                      (if (and (null? n) (not (null? p)))
                        #t
                        #f)))
-                 (define m1 #f) ; (car menus))
-                 (define mrest #f) ; (cdr menus))
-                 (format #t "menus: '~:a' ~%"  menus) ;???
-                 (set! m1 (car menus))
-                 (set! mrest  (cdr menus))
+                 (define m1 (car menus))
+                 (define mrest (cdr menus))
+
                  (if (matching m1)
-                    (m1)
+                    m1
                     (if (null? mrest)
                       #f
                       (search mrest)))))
@@ -266,6 +264,7 @@ exec guile -e main -s "$0" "$@"
                     (gtk_menu_item #f))
                  (when (and (eq? (gtk-menu-item application) #f)
                             (not (eq? menu #f)))
+                    (format #t "put app  '~:a' in menu  '~:a' ~%"  (name application) (name menu))
                     (set! gtk_menu_item (make <gtk-menu-item> #:label (name application)))
                     (set! (gtk-menu-item application) gtk_menu_item)
                     (gtk-menu-shell-append (gtk-menu menu) gtk_menu_item)
@@ -319,7 +318,9 @@ exec guile -e main -s "$0" "$@"
     (menu_stack_push top_menu)
     (gtk-menu-shell-append top_menu_bar_gtk top_menu_item_gtk)
     (parse-menu menu_sxml)
-    (format #t "menus: '~:a' ~%"  menu_list) ;???
+    (for-each (lambda (menu)
+       (format #t "menu: '~:a' pos cat '~:a', neg cat '~:a' ~%"  (name menu) (+category menu) (-category menu))) ;???
+       menu_list) ;???
     (display desktop_files)
     ;(for-each parse-desktop-file desktop_files)
     (do ((i 0 (+ i 1)))
