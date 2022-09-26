@@ -245,8 +245,10 @@ exec guile -e main -s "$0" "$@"
            (define (first-matching-menu categories)
               (let search ((menus menu_list))
                  (define (matching menu)
-                    (let ((p (lset-intersection eqv? categories (+category menu)))
-                          (n (lset-intersection eqv? categories (-category menu))))
+                    (let ((p (lset-intersection string=? categories (+category menu)))
+                          (n (lset-intersection string=? categories (-category menu))))
+                    (format #t "app cat '~:a' p menu cat  '~:a'~%" categories (+category menu))
+                    (format #t "p int '~:a' n int  '~:a'~%" p n)
                      (if (and (null? n) (not (null? p)))
                        #t
                        #f)))
