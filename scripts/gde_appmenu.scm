@@ -1,7 +1,7 @@
 #! /bin/sh
 # -*- mode: scheme; coding: utf-8 -*-
-export export GUILE_LOAD_PATH=`pkg-config g-golf-1.0 --variable=sitedir`:${GUILE_LOAD_PATH}
-export GUILE_LOAD_COMPILED_PATH=`pkg-config g-golf-1.0 --variable=siteccachedir`:${GUILE_LOAD_COMPILED_PATH}
+export export GUILE_LOAD_PATH=`pkg-config g-golf-1.0 --variable=sitedir`:`pwd`:${GUILE_LOAD_PATH}
+export GUILE_LOAD_COMPILED_PATH=`pkg-config g-golf-1.0 --variable=siteccachedir`:`pwd`:${GUILE_LOAD_COMPILED_PATH}
 export LD_LIBRARY_PATH=`pkg-config g-golf-1.0 --variable=libdir`:${LD_LIBRARY_PATH}
 exec guile -e main -s "$0" "$@"
 !#
