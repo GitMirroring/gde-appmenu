@@ -45,8 +45,11 @@ exec guile -e main -s "$0" "$@"
 (define str_home "HOME")
 (define str_applications "Applications")
 (define str_xdg_data_dirs "XDG_DATA_DIRS")
+(define str_xdg_config_dirs "XDG_CONFIG_DIRS")
+(define str_xdg_menu_prefix "XDG_MENU_PREFIX")
 (define str_application "Application")
 (define str_desktop_entry "[Desktop Entry]")
+(define str_menu_file_suffix "applications.menu")
 
 ;; .desktop file fields
 (define str_name "Name")
@@ -122,11 +125,20 @@ exec guile -e main -s "$0" "$@"
         )))
 
 (define (find-menu-files)
-  (let ((data_dirs  (search-path-as-string->list (getenv str_xdg_data_dirs))))
-    (if (null? data_dirs)
-        (#f)
-        (find-files-in-dirs data_dirs ".*\\.menu$")
-        )))
+  (let ((config_dirs  (search-path-as-string->list (getenv str_xdg_config_dirs) ))
+        (result '())
+        (prefix (getenv str_xdg_menu_prefix)))
+    (if (null? config_dirs)
+        result
+        (begin
+             (when (not (equal? #f prefix))
+               (set! result
+                  (find-files-in-dirs config_dirs
+                     (string-append  prefix "-" str_menu_file_suffix))))
+             (if (null? result)
+                 (find-files-in-dirs config_dirs str_menu_file_suffix)
+                 result)
+        ))))
 
 (define top_menu_bar_gtk #f)
 (define top_menu_gtk #f)
@@ -169,15 +181,13 @@ exec guile -e main -s "$0" "$@"
                      '("EllipsizeMode"))
            )
 
-(define (on-failure ex)
-   (format #t "exception: ~:a ~%" ex))
-
 
 (define (read-as-sxml file_path)
-  (let* ((port (open-input-file file_path))
-         (content  #f))
+  (let ((port (open-input-file file_path))
+         (content  ""))
 
-    (with-exception-handler on-failure
+    (with-exception-handler (lambda (ex)
+                             (format #t "exception when reading ~:a : ~:a ~%" file_path ex))
        (set! content (xml->sxml port #:trim-whitespace? #t))
        #:unwind? #t)
     (close-input-port port)
@@ -333,9 +343,7 @@ exec guile -e main -s "$0" "$@"
     (menu_stack_push top_menu)
     (gtk-menu-shell-append top_menu_bar_gtk top_menu_item_gtk)
 
-    (with-exception-handler on-failure
-      (parse-menu menu_sxml)
-     #:unwind? #t)
+    (parse-menu menu_sxml)
 
     (for-each parse-desktop-file desktop_files)
 
