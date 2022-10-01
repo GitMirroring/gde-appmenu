@@ -171,7 +171,13 @@ exec guile -e main -s "$0" "$@"
 
 (define (read-as-sxml file_path)
   (let* ((port (open-input-file file_path))
-         (content (xml->sxml port #:trim-whitespace? #t)))
+         (content  #f))
+    (define (on-failure ex)
+       (format #t "exception: ~:a ~%" ex))
+
+    (with-exception-handler on-failure
+       (set! content (xml->sxml port #:trim-whitespace? #t))
+       #:unwind? #t)
     (close-input-port port)
     content))
 
