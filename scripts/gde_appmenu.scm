@@ -169,11 +169,13 @@ exec guile -e main -s "$0" "$@"
                      '("EllipsizeMode"))
            )
 
+(define (on-failure ex)
+   (format #t "exception: ~:a ~%" ex))
+
+
 (define (read-as-sxml file_path)
   (let* ((port (open-input-file file_path))
          (content  #f))
-    (define (on-failure ex)
-       (format #t "exception: ~:a ~%" ex))
 
     (with-exception-handler on-failure
        (set! content (xml->sxml port #:trim-whitespace? #t))
@@ -330,7 +332,10 @@ exec guile -e main -s "$0" "$@"
     (gtk-menu-item-set-submenu top_menu_item_gtk top_menu_gtk)
     (menu_stack_push top_menu)
     (gtk-menu-shell-append top_menu_bar_gtk top_menu_item_gtk)
-    (parse-menu menu_sxml)
+
+    (with-exception-handler on-failure
+      (parse-menu menu_sxml)
+     #:unwind? #t)
 
     (for-each parse-desktop-file desktop_files)
 
