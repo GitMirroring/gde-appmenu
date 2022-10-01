@@ -4,6 +4,7 @@ export export GUILE_LOAD_PATH=`pkg-config g-golf-1.0 --variable=sitedir`:`pwd`:$
 export GUILE_LOAD_COMPILED_PATH=`pkg-config g-golf-1.0 --variable=siteccachedir`:`pwd`:${GUILE_LOAD_COMPILED_PATH}
 export LD_LIBRARY_PATH=`pkg-config g-golf-1.0 --variable=libdir`:${LD_LIBRARY_PATH}
 exec guile -e main -s "$0" "$@"
+#exec valgrind guile -e main -s "$0" "$@"
 !#
 
 ;;;     Copyright 2011, 2013, 2022 Li-Cheng (Andy) Tai
@@ -83,6 +84,9 @@ exec guile -e main -s "$0" "$@"
     (when (not (eq? parent #f))
       (menu-add-child parent menu))
     (set! menu_list (append menu_list (list menu)))  ; add to global menu list
+
+          (display "to gc");???
+          (gc) ;???
     menu))
 
 (define top_menu (make-menu str_applications))
@@ -127,6 +131,9 @@ exec guile -e main -s "$0" "$@"
         (find-files-in-dirs data_dirs ".*\\.menu$")
         )))
 
+(define top_menu_bar_gtk #f)
+(define top_menu_gtk #f)
+(define top_menu_item_gtk #f)  ; top level gtk objects whose life times are global
 
 (eval-when (expand load eval)
            (use-modules (oop goops))
@@ -180,10 +187,8 @@ exec guile -e main -s "$0" "$@"
          (window (make <gtk-application-window>
                    #:application app
                    #:default-height 22 ; TODO: adjust per current font size
-                   #:default-width 200))
-         (top_menu_bar_gtk (make <gtk-menu-bar> #:parent window))
-         (top_menu_gtk (make <gtk-menu>))
-         (top_menu_item_gtk (make <gtk-menu-item> #:label (name top_menu))))
+                   #:default-width 200)))
+
     (define (parse-menu sxml_tree)
       (format #t "parse_menu on '~:a' ~%" sxml_tree)
       (when (not (null? sxml_tree))
@@ -233,9 +238,8 @@ exec guile -e main -s "$0" "$@"
                     (,otherwise
                      #f) ; ignore
                     )
+
         ))
-
-
 
     (define (parse-desktop-file file_path)
       (let ((value "")
@@ -262,8 +266,8 @@ exec guile -e main -s "$0" "$@"
         (define (process-categories categories)
           (let ((menu (first-matching-menu categories))
                 (gtk_menu_item #f))
-            (when (and (eq? (gtk-menu-item application) #f)
-                       (not (eq? menu #f)))
+            (when (and (equal? (gtk-menu-item application) #f)
+                       (not (equal? menu #f)))
               (format #t "put app  '~:a' in menu  '~:a' ~%"  (name application) (name menu))
               (set! gtk_menu_item (make <gtk-menu-item> #:label (name application)))
               (set! (gtk-menu-item application) gtk_menu_item)
@@ -277,7 +281,7 @@ exec guile -e main -s "$0" "$@"
               )))
         (set! value (read-desktop-file-value file_path str_name))
         (set! application (hash-ref application_name_table value))
-        (when (eq? application #f)
+        (when (equal? application #f)
           (set! application (make <application>))
           (set! (name application) value)
           (hash-set! application_name_table value application)
@@ -297,10 +301,16 @@ exec guile -e main -s "$0" "$@"
                      (not (equal? (terminal application) "true"))
                      (equal? (type application) str_application)
                      )
-            (process-categories (categories application))))
+            (process-categories (categories application)))
+
+          )
         )
 
       )
+    (set! top_menu_bar_gtk (make <gtk-menu-bar> #:parent window))
+    (set! top_menu_gtk (make <gtk-menu>))
+    (set! top_menu_item_gtk (make <gtk-menu-item> #:label (name top_menu)))
+
     (connect window
              'delete-event
              (lambda (window event)
@@ -318,11 +328,11 @@ exec guile -e main -s "$0" "$@"
     (gtk-menu-shell-append top_menu_bar_gtk top_menu_item_gtk)
     (parse-menu menu_sxml)
 
-    ;(for-each parse-desktop-file desktop_files)
-    (do ((i 0 (+ i 1)))
-        ((>= i 150  #|(length desktop_files)|# ))
+    (for-each parse-desktop-file desktop_files)
+    ;(do ((i 0 (+ i 1)))
+    ;    ((>= i 150  #|(length desktop_files)|# ))
 
-      (parse-desktop-file (list-ref desktop_files i)))
+    ;  (parse-desktop-file (list-ref desktop_files i)))
 
     (show-all window)
     ))
