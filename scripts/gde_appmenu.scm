@@ -84,9 +84,6 @@ exec guile -e main -s "$0" "$@"
     (when (not (eq? parent #f))
       (menu-add-child parent menu))
     (set! menu_list (append menu_list (list menu)))  ; add to global menu list
-
-          (display "to gc");???
-          (gc) ;???
     menu))
 
 (define top_menu (make-menu str_applications))
@@ -329,10 +326,6 @@ exec guile -e main -s "$0" "$@"
     (parse-menu menu_sxml)
 
     (for-each parse-desktop-file desktop_files)
-    ;(do ((i 0 (+ i 1)))
-    ;    ((>= i 150  #|(length desktop_files)|# ))
-
-    ;  (parse-desktop-file (list-ref desktop_files i)))
 
     (show-all window)
     ))
