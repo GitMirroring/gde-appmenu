@@ -329,6 +329,7 @@ exec guile -e main -s "$0" "$@"
     (for-each parse-desktop-file desktop_files)
 
     (show-all window)
+    (set-keep-above window #t)
     ))
 
 
