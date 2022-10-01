@@ -308,6 +308,7 @@ exec guile -e main -s "$0" "$@"
     (set! top_menu_gtk (make <gtk-menu>))
     (set! top_menu_item_gtk (make <gtk-menu-item> #:label (name top_menu)))
 
+    (set-type-hint window 'toolbar)
     (connect window
              'delete-event
              (lambda (window event)
