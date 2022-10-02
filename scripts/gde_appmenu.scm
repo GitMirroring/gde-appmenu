@@ -59,7 +59,8 @@ exec guile -e main -s "$0" "$@"
 (define str_type "Type")
 (define str_other "Other")
 
-
+(define init_pos_x 10)  ; initial windows position
+(define init_pos_y 10)
                                         ; end constant strings
 
                                         ; classes
@@ -202,7 +203,8 @@ exec guile -e main -s "$0" "$@"
          (window (make <gtk-application-window>
                    #:application app
                    #:default-height 22 ; TODO: adjust per current font size
-                   #:default-width 200)))
+                   #:default-width 200
+                   #:title "Application Menu")))
 
     (define (parse-menu sxml_tree)
       (format #t "parse_menu on '~:a' ~%" sxml_tree)
@@ -326,7 +328,6 @@ exec guile -e main -s "$0" "$@"
     (set! top_menu_gtk (make <gtk-menu>))
     (set! top_menu_item_gtk (make <gtk-menu-item> #:label (name top_menu)))
 
-    (set-type-hint window 'toolbar)
     (connect window
              'delete-event
              (lambda (window event)
@@ -346,9 +347,13 @@ exec guile -e main -s "$0" "$@"
     (parse-menu menu_sxml)
 
     (for-each parse-desktop-file desktop_files)
-
+    (set-type-hint window 'utility)
+    (move window init_pos_x init_pos_y)
+    (set-decorated window #f)
+    (format #t "before showing window ~%")
     (show-all window)
     (set-keep-above window #t)
+    (format #t "begin gtk event loop ~%")
     ))
 
 
@@ -362,4 +367,6 @@ exec guile -e main -s "$0" "$@"
     (format #t "License: GNU GPL3+ ~%")
     (connect app 'activate activate-callback)
     (let ((status (g-application-run app (length args) args)))
+      (format #t "exited gtk event loop, exit status ~:d ~%" status)
+
       (exit status))))
