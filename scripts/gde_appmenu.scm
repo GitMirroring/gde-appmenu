@@ -134,7 +134,7 @@ exec guile -e main -s "$0" "$@"
              (when (not (equal? #f prefix))
                (set! result
                   (find-files-in-dirs config_dirs
-                     (string-append  prefix "-" str_menu_file_suffix))))
+                     (string-append  prefix  str_menu_file_suffix))))
              (if (null? result)
                  (find-files-in-dirs config_dirs str_menu_file_suffix)
                  result)
