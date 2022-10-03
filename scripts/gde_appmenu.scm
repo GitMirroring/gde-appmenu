@@ -132,14 +132,14 @@ exec guile -e main -s "$0" "$@"
     (if (null? config_dirs)
         result
         (begin
-             (when (not (equal? #f prefix))
-               (set! result
+          (when (not (equal? #f prefix))
+            (set! result
                   (find-files-in-dirs config_dirs
-                     (string-append  prefix  str_menu_file_suffix))))
-             (if (null? result)
-                 (find-files-in-dirs config_dirs str_menu_file_suffix)
-                 result)
-        ))))
+                                      (string-append  prefix  str_menu_file_suffix))))
+          (if (null? result)
+              (find-files-in-dirs config_dirs str_menu_file_suffix)
+              result)
+          ))))
 
 (define top_menu_bar_gtk #f)
 (define top_menu_gtk #f)
@@ -185,12 +185,12 @@ exec guile -e main -s "$0" "$@"
 
 (define (read-as-sxml file_path)
   (let ((port (open-input-file file_path))
-         (content  ""))
+        (content  ""))
 
     (with-exception-handler (lambda (ex)
-                             (format #t "exception when reading ~:a : ~:a ~%" file_path ex))
-       (set! content (xml->sxml port #:trim-whitespace? #t))
-       #:unwind? #t)
+                              (format #t "exception when reading ~:a : ~:a ~%" file_path ex))
+                            (set! content (xml->sxml port #:trim-whitespace? #t))
+                            #:unwind? #t)
     (close-input-port port)
     content))
 
@@ -352,10 +352,10 @@ exec guile -e main -s "$0" "$@"
     (for-each parse-desktop-file desktop_files)
 
     (for-each
-        (lambda (menu)
-           (when (not (null? (children menu)))
-              (set-visible (gtk-menu-item menu) #t)))
-        menu_list)
+     (lambda (menu)
+       (when (not (null? (children menu)))
+         (set-visible (gtk-menu-item menu) #t)))
+     menu_list)
 
     (set-type-hint window 'utility)
     (move window init_pos_x init_pos_y)
