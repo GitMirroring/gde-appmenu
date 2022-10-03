@@ -7,7 +7,7 @@ exec guile -e main -s "$0" "$@"
 #exec valgrind guile -e main -s "$0" "$@"
 !#
 
-;;;     Copyright 2011, 2013, 2022 Li-Cheng (Andy) Tai
+;;;     Copyright 2022 Li-Cheng (Andy) Tai
 ;;;                      atai@atai.org
 ;;;
 ;;;     gde_appmenu is free software: you can redistribute it and/or modify it
@@ -30,6 +30,7 @@ exec guile -e main -s "$0" "$@"
              (ice-9 popen)
              (ice-9 rdelim)
              (ice-9 receive)
+             (logging logger) ; from guile-lib
              (oop goops)
              (os process)  ; from guile-lib
              ((rnrs) :version (6) #:prefix r6rs:)
@@ -37,6 +38,7 @@ exec guile -e main -s "$0" "$@"
              (system vm trace)
              (sxml simple)
              (sxml match)
+             (scripts logging)
              (scripts utils)
              )
 
@@ -78,7 +80,7 @@ exec guile -e main -s "$0" "$@"
 (define-method (menu-add-child (parent_menu <menu>) (child_menu <menu>))
   (set! (parent child_menu) parent_menu)
   (set! (children parent_menu) (append (children parent_menu) (list child_menu)))
-  (format #t "~:a parent of ~:a ~%" (name parent_menu) (name child_menu))
+  (log-msg 'DEBUG (format #f "~:a parent of ~:a ~%" (name parent_menu) (name child_menu)))
   )
 
 (define menu_list '())
@@ -188,7 +190,7 @@ exec guile -e main -s "$0" "$@"
         (content  ""))
 
     (with-exception-handler (lambda (ex)
-                              (format #t "exception when reading ~:a : ~:a ~%" file_path ex))
+                            (log-msg 'DEBUG  (format #f "exception when reading ~:a : ~:a ~%" file_path ex)))
                             (set! content (xml->sxml port #:trim-whitespace? #t))
                             #:unwind? #t)
     (close-input-port port)
@@ -207,7 +209,7 @@ exec guile -e main -s "$0" "$@"
                    #:title "Application Menu")))
 
     (define (parse-menu sxml_tree)
-      (format #t "parse_menu on '~:a' ~%" sxml_tree)
+      (log-msg 'DEBUG (format #f "parse_menu on '~:a' ~%" sxml_tree))
       (when (not (null? sxml_tree))
         (sxml-match sxml_tree
                     ((*TOP* ,menu_item)
@@ -218,7 +220,7 @@ exec guile -e main -s "$0" "$@"
                      (menu_stack_pop))
                     ((Name . ,rest)
                      (let ((name (string-join rest)))
-                       (format #t "Menu: ~:a ~%" name)
+                       (log-msg 'DEBUG (format #f "Menu: ~:a ~%" name))
                        (when (not (equal? name str_applications))
                          (let ((new_menu (make-menu name  (menu_stack_top))))
                            (when (not (eq? (parent new_menu) #f))
@@ -233,25 +235,25 @@ exec guile -e main -s "$0" "$@"
                            (menu_stack_push new_menu)
                            ))))
                     ((Include ,category  . ,rest)
-                     (format #t "Include ~:a ~%" rest)
+                     (log-msg 'DEBUG (format #f "Include ~:a ~%" rest))
                      (parse-menu category)
                      (for-each parse-menu rest))
                     ((And  ,category  . ,rest)
-                     (format #t "And ~:a ~:a ~%" category rest)
+                     (log-msg 'DEBUG (format #f "And ~:a ~:a ~%" category rest))
                      (parse-menu category)
                      (for-each parse-menu rest))
                     ((Not (Category ,category))
-                     (format #t "Not Category ~:a ~%" category)
+                     (log-msg 'DEBUG (format #f "Not Category ~:a ~%" category))
                      (set! (-category (menu_stack_top)) (append (-category (menu_stack_top)) (list category))))
                     ((Category ,category)
-                     (format #t "Category ~:a ~%" category)
+                     (log-msg 'DEBUG (format #f "Category ~:a ~%" category))
                      (set! (+category (menu_stack_top)) (append (+category (menu_stack_top)) (list category))))
 
                     ((Directory ,directory)
-                     (format #t "Directory ~:a ~%" directory)
+                     (log-msg 'DEBUG (format #f "Directory ~:a ~%" directory))
                      #t ) ; TODO
                     ((Filename ,filename)
-                     (format #t "Filename ~:a ~%" filename)
+                     (log-msg 'DEBUG (format #f "Filename ~:a ~%" filename))
                      #t ) ; TODO
 
                     (,otherwise
@@ -287,7 +289,7 @@ exec guile -e main -s "$0" "$@"
                 (gtk_menu_item #f))
             (when (and (equal? (gtk-menu-item application) #f)
                        (not (equal? menu #f)))
-              (format #t "put app  '~:a' in menu  '~:a' ~%"  (name application) (name menu))
+              (log-msg 'DEBUG (format #f "put app  '~:a' in menu  '~:a' ~%"  (name application) (name menu)))
               (set! (children menu) (append (children menu) (list application)))
               (set! gtk_menu_item (make <gtk-menu-item> #:label (name application) #:visible #t))
               (set! (gtk-menu-item application) gtk_menu_item)
@@ -296,7 +298,7 @@ exec guile -e main -s "$0" "$@"
                        (lambda (_)
                          (let* ((cmd_line (exec application))
                                 (cmd_invoke `(run-concurrently ,@(string-split cmd_line char-set:whitespace))))
-                           (format #t "run '~:a' ~%" cmd_line)
+                           (log-msg 'INFO (format #f "run '~:a' ~%" cmd_line))
                            (primitive-eval cmd_invoke))))
               )))
         (set! value (read-desktop-file-value file_path str_name))
@@ -360,10 +362,10 @@ exec guile -e main -s "$0" "$@"
     (set-type-hint window 'utility)
     (move window init_pos_x init_pos_y)
     (set-decorated window #f)
-    (format #t "before showing window ~%")
+    (log-msg 'DEBUG (format #f "before showing window ~%"))
     (show window)
     (set-keep-above window #t)
-    (format #t "begin gtk event loop ~%")
+    (log-msg 'DEBUG (format #f "begin gtk event loop ~%"))
     ))
 
 
@@ -373,10 +375,11 @@ exec guile -e main -s "$0" "$@"
         (version_string "0.1")
         (app (make <gtk-application>
                #:application-id "org.atai.gde_appmenu")))
+    (setup-logging)
     (format #t "~:a ~:a Copyright 2022 Li-Cheng (Andy) Tai ~%" prog_name  version_string)
     (format #t "License: GNU GPL3+ ~%")
     (connect app 'activate activate-callback)
     (let ((status (g-application-run app (length args) args)))
-      (format #t "exited gtk event loop, exit status ~:d ~%" status)
-
+      (log-msg 'DEBUG (format #f "exited gtk event loop, exit status ~:d ~%" status))
+      (shutdown-logging)
       (exit status))))
