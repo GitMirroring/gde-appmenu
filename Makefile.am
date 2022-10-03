@@ -12,7 +12,7 @@ do_subst = $(SED)					\
   -e 's,[@]guileobjectdir[@],$(guileobjectdir),g'	\
   -e 's,[@]localedir[@],$(localedir),g'
 
-nodist_noinst_SCRIPTS = pre-inst-env
+noinst_SCRIPTS = pre-inst-env
 
 GOBJECTS = $(SOURCES:%.scm=%.go)
 
@@ -54,11 +54,8 @@ AM_SCM_LOG_FLAGS = --no-auto-compile -L "$(top_srcdir)"
 
 AM_TESTS_ENVIRONMENT = abs_top_srcdir="$(abs_top_srcdir)"
 
-EXTRA_DIST += README.org \
-              README \
-              COPYING \
-              build-aux/test-driver.scm \
-              $(TESTS)
+EXTRA_DIST += README.md \
+              COPYING
 
 ACLOCAL_AMFLAGS = -I m4
 
