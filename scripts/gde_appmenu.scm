@@ -1,8 +1,13 @@
 #! /bin/sh
 # -*- mode: scheme; coding: utf-8 -*-
-export export GUILE_LOAD_PATH=`pkg-config g-golf-1.0 --variable=sitedir`:`pwd`:${GUILE_LOAD_PATH}
+export GUILE_LOAD_PATH=`pkg-config g-golf-1.0 --variable=sitedir`:`pwd`:${GUILE_LOAD_PATH}
 export GUILE_LOAD_COMPILED_PATH=`pkg-config g-golf-1.0 --variable=siteccachedir`:`pwd`:${GUILE_LOAD_COMPILED_PATH}
 export LD_LIBRARY_PATH=`pkg-config g-golf-1.0 --variable=libdir`:${LD_LIBRARY_PATH}
+local_dir=$(dirname $0)
+local_lib_dir=${local_dir}/../share/guile/site/3.0  #follow make install directory hierarchy of autotools
+export GUILE_LOAD_PATH=${local_dir}:${local_lib_dir}:${GUILE_LOAD_PATH}
+export LD_LIBRARY_PATH=`pkg-config g-golf-1.0 --variable=libdir`:${LD_LIBRARY_PATH}
+
 exec guile -e main -s "$0" "$@"
 #exec valgrind guile -e main -s "$0" "$@"
 !#
@@ -190,7 +195,7 @@ exec guile -e main -s "$0" "$@"
         (content  ""))
 
     (with-exception-handler (lambda (ex)
-                            (log-msg 'DEBUG  (format #f "exception when reading ~:a : ~:a ~%" file_path ex)))
+                              (log-msg 'DEBUG  (format #f "exception when reading ~:a : ~:a ~%" file_path ex)))
                             (set! content (xml->sxml port #:trim-whitespace? #t))
                             #:unwind? #t)
     (close-input-port port)

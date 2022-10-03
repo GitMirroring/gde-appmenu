@@ -1,4 +1,7 @@
 
+NOCOMP_SOURCES = scripts/gde_appmenu.scm  \
+    scripts/logging.scm  \
+    scripts/utils.scm
 
 bin_SCRIPTS = scripts/gde_appmenu.scm
 
@@ -34,7 +37,6 @@ SUFFIXES = .scm .go
 .scm.go:
 	$(AM_V_GEN)$(top_builddir)/pre-inst-env $(GUILE_TOOLS) compile $(GUILE_WARNINGS) -o "$@" "$<"
 
-SOURCES = scripts/gde_appmenu.scm
 
 TESTS =
 
@@ -52,15 +54,9 @@ AM_SCM_LOG_FLAGS = --no-auto-compile -L "$(top_srcdir)"
 
 AM_TESTS_ENVIRONMENT = abs_top_srcdir="$(abs_top_srcdir)"
 
-info_TEXINFOS = doc/gclip-select.texi
-dvi: # Don't build dvi docs
-
 EXTRA_DIST += README.org \
               README \
-              HACKING \
               COPYING \
-              guix.scm \
-              hall.scm \
               build-aux/test-driver.scm \
               $(TESTS)
 

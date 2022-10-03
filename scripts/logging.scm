@@ -16,17 +16,17 @@
 ;;;     gde_appmenu. If not, see http://www.gnu.org/licenses/.
 
 (define-module (scripts logging)
-    #:use-module (logging logger)
-    #:use-module (logging port-log)
-    #:use-module (oop goops)
-    #:export (setup-logging
-              shutdown-logging
+  #:use-module (logging logger)
+  #:use-module (logging port-log)
+  #:use-module (oop goops)
+  #:export (setup-logging
+            shutdown-logging
 
-))
+            ))
 
-; bsed on guile-log documentation, https://www.nongnu.org/guile-lib/doc/ref/logging.logger/
+                                        ; bsed on guile-log documentation, https://www.nongnu.org/guile-lib/doc/ref/logging.logger/
 (define (setup-logging)
-(let ((lgr       (make <logger>))
+  (let ((lgr       (make <logger>))
         (err       (make <port-log> #:port (current-error-port))))
     ;; don't want to see debug on the screen!!
     (disable-log-level! err 'DEBUG)
@@ -43,5 +43,3 @@
   (flush-log)   ;; since no args, it uses the default
   (close-log!)  ;; since no args, it uses the default
   (set-default-logger! #f))
-
-
