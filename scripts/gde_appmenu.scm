@@ -200,7 +200,7 @@ exec guile -e main -s "$0" "$@"
          (menu_file (car menu_files))
          (menu_sxml (read-as-sxml menu_file))
 
-         (window (make <gtk-application-window>
+         (window (make <gtk-window>
                    #:application app
                    #:default-height 22 ; TODO: adjust per current font size
                    #:default-width 200
@@ -324,6 +324,7 @@ exec guile -e main -s "$0" "$@"
         )
 
       )
+    (set-app-menu app #f)
     (set! top_menu_bar_gtk (make <gtk-menu-bar> #:parent window))
     (set! top_menu_gtk (make <gtk-menu>))
     (set! top_menu_item_gtk (make <gtk-menu-item> #:label (name top_menu)))
