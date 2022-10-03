@@ -203,7 +203,7 @@ exec guile -e main -s "$0" "$@"
          (window (make <gtk-window>
                    #:application app
                    #:default-height 22 ; TODO: adjust per current font size
-                   #:default-width 200
+                   #:default-width 200  ; TODO: adjust per current font siz
                    #:title "Application Menu")))
 
     (define (parse-menu sxml_tree)
@@ -222,12 +222,14 @@ exec guile -e main -s "$0" "$@"
                        (when (not (equal? name str_applications))
                          (let ((new_menu (make-menu name  (menu_stack_top))))
                            (when (not (eq? (parent new_menu) #f))
-                             (let ((gtk_menu_item (make <gtk-menu-item> #:label name))
-                                   (gtk_menu (make <gtk-menu>)))
+                             (let ((gtk_menu_item (make <gtk-menu-item> #:label name)) ; note not by default  #:visible #t we only make menu visible if it has children
+                                   (gtk_menu (make <gtk-menu> #:visible #t)))
                                (set! (gtk-menu-item new_menu) gtk_menu_item)
                                (set! (gtk-menu new_menu) gtk_menu)
                                (gtk-menu-item-set-submenu gtk_menu_item gtk_menu)
-                               (gtk-menu-shell-append (gtk-menu (parent new_menu)) gtk_menu_item)))
+                               (gtk-menu-shell-append (gtk-menu (parent new_menu)) gtk_menu_item)
+                               ))
+
                            (menu_stack_push new_menu)
                            ))))
                     ((Include ,category  . ,rest)
@@ -286,7 +288,8 @@ exec guile -e main -s "$0" "$@"
             (when (and (equal? (gtk-menu-item application) #f)
                        (not (equal? menu #f)))
               (format #t "put app  '~:a' in menu  '~:a' ~%"  (name application) (name menu))
-              (set! gtk_menu_item (make <gtk-menu-item> #:label (name application)))
+              (set! (children menu) (append (children menu) (list application)))
+              (set! gtk_menu_item (make <gtk-menu-item> #:label (name application) #:visible #t))
               (set! (gtk-menu-item application) gtk_menu_item)
               (gtk-menu-shell-append (gtk-menu menu) gtk_menu_item)
               (connect gtk_menu_item 'activate
@@ -325,9 +328,9 @@ exec guile -e main -s "$0" "$@"
 
       )
     (set-app-menu app #f)
-    (set! top_menu_bar_gtk (make <gtk-menu-bar> #:parent window))
-    (set! top_menu_gtk (make <gtk-menu>))
-    (set! top_menu_item_gtk (make <gtk-menu-item> #:label (name top_menu)))
+    (set! top_menu_bar_gtk (make <gtk-menu-bar> #:parent window #:visible #t))
+    (set! top_menu_gtk (make <gtk-menu> #:visible #t))
+    (set! top_menu_item_gtk (make <gtk-menu-item> #:label (name top_menu) #:visible #t))
 
     (connect window
              'delete-event
@@ -344,15 +347,21 @@ exec guile -e main -s "$0" "$@"
     (gtk-menu-item-set-submenu top_menu_item_gtk top_menu_gtk)
     (menu_stack_push top_menu)
     (gtk-menu-shell-append top_menu_bar_gtk top_menu_item_gtk)
-
     (parse-menu menu_sxml)
 
     (for-each parse-desktop-file desktop_files)
+
+    (for-each
+        (lambda (menu)
+           (when (not (null? (children menu)))
+              (set-visible (gtk-menu-item menu) #t)))
+        menu_list)
+
     (set-type-hint window 'utility)
     (move window init_pos_x init_pos_y)
     (set-decorated window #f)
     (format #t "before showing window ~%")
-    (show-all window)
+    (show window)
     (set-keep-above window #t)
     (format #t "begin gtk event loop ~%")
     ))
