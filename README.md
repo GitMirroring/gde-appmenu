@@ -59,6 +59,9 @@ This version only shows the English name of the applications; locale
 support (showing translated application names per the locale) is a task
 in the roadmap.
 
+Copyright 2022 Li-Cheng (Andy) Tai
+atai@atai.org
+
 This program is licensed under the GNU General Public License, version 3
 or later, as published by the Free Software Foundation. See the license
 text in the file COPYING.
