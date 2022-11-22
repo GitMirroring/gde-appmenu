@@ -57,6 +57,7 @@ exec guile -e main -s "$0" "$@"
 (define str_application "Application")
 (define str_desktop_entry "[Desktop Entry]")
 (define str_menu_file_suffix "applications.menu")
+(define str_applications_dir "/applications")
 
 ;; .desktop file fields
 (define str_name "Name")
@@ -126,7 +127,9 @@ exec guile -e main -s "$0" "$@"
   (append-map (lambda (dir) (find-files dir pattern)) dirs))
 
 (define (find-desktop-files)
-  (let ((data_dirs  (list  (string-append (getenv str_home) "/.local/share/applications")  "/usr/share/applications")))
+  (let ((data_dirs  (search-path-as-string->list (getenv str_xdg_data_dirs))))
+  	  ;;search directories in XDG_DATA_DIRS each appended by "/applications"
+  	(set!  data_dirs  (map  (lambda (dir) (string-append dir str_applications_dir)) data_dirs))
     (if (null? data_dirs)
         (#f)
         (find-files-in-dirs data_dirs ".*\\.desktop$")
