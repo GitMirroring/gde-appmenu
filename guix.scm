@@ -56,30 +56,6 @@
 
 (define %source-dir (dirname (current-filename)))
 
-
-(define-public guile-g-golf-git
-  (let ((commit   "6df7dac25cef0b7b94b354ee945448ad202fb1cc")
-        (revision "0"))
-	(package
-      (inherit guile-g-golf)
-      (name "guile-g-golf")
-      (version (git-version "0.1.0" revision commit))
-      (source
-       (origin
-         (method git-fetch)
-         (uri (git-reference
-               (url "https://git.savannah.gnu.org/git/g-golf.git")
-               (commit commit)))
-         (file-name (git-file-name name version))
-         (sha256
-          (base32 "01d71xi67sqc2vr3rfyl9ijxg3sp87qxvmfq2v3198prvn6qslwq"))))
-      (propagated-inputs
-       (list gobject-introspection-next))
-
-      )))
-
-
-
 (package
   (name "gde_appmenu")
   (version "0.1.1")
@@ -95,7 +71,7 @@
   (inputs (list
   		  guile-3.0
   		  guile-lib
-  		  guile-g-golf-git))
+  		  guile-g-golf))
   (synopsis "")
   (description "")
   (home-page "")
