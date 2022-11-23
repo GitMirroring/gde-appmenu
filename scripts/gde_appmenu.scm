@@ -380,7 +380,7 @@ exec guile -e main -s "$0" "$@"
 
 (define (main args)
   (let ((prog_name "gde_appmenu")
-        (version_string "0.1.1")
+        (version_string "0.1.2")
         (app (make <gtk-application>
                #:application-id "org.atai.gde_appmenu")))
     (setup-logging)

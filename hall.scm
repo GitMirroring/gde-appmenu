@@ -1,7 +1,7 @@
 (hall-description
   (name "gde_appmenu")
   (prefix "")
-  (version "0.1")
+  (version "0.1.2")
   (author "Andy Tai")
   (copyright (2022))
   (synopsis "")

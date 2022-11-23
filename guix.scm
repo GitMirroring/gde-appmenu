@@ -58,7 +58,7 @@
 
 (package
   (name "gde_appmenu")
-  (version "0.1.1")
+  (version "0.1.2")
   (source (local-file %source-dir
                         #:recursive? #t
                         #:select? (git-predicate %source-dir)))

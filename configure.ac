@@ -24,8 +24,8 @@ License along with gde_appmenu.  If not, see
 ]])
 
 
-AC_INIT(gde_appmenu, 0.1.1)
-AC_SUBST(VERSION, "\"0.1.1\"")
+AC_INIT(gde_appmenu, 0.1.2)
+AC_SUBST(VERSION, "\"0.1.2\"")
 AC_SUBST(AUTHOR, "\"Andy Tai\"")
 AC_SUBST(COPYRIGHT, "'(2022)")
 AC_SUBST(LICENSE, gpl3+)

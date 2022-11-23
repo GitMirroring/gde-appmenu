@@ -55,9 +55,20 @@ gde_appmenu.scm
 
 if the file is in your $PATH.
 
+On GNU Guix, With the supplied guix.scm, you can obtain a shell with dependencies
+set up already via
+
+guix shell -D -f guix.scm
+
+and then you can run directly from the source tree via
+
+scripts/gde_appmenu.scm
+
 This version only shows the English name of the applications; locale
 support (showing translated application names per the locale) is a task
 in the roadmap.
+
+## license
 
 Copyright 2022 Li-Cheng (Andy) Tai
 atai@atai.org
@@ -73,11 +84,23 @@ Public License for more details.
 
 Hopefully this program is useful to you.
 
+## changes
+   Version 0.1.2    20221123
+      * properly search for .desktop files via XDG_DATA_DIRS
+      * a guix.scm for development setup under GNU Guix
+
+   Version 0.1      20221002
+      * initial release
+
 ## bugs
 
-To report bugs, for now email guile-user@gnu,org
+To report bugs, go to https://savannah.nongnu.org/bugs/?group=gde-appmenu&func=additem
 
-A mailing list will be set up for this program.
+## code web site and support
+
+gde_appmenu has a main repo page at https://savannah.nongnu.org/projects/gde-appmenu/
+The sources can be accessed vi git, and a mailing list for gde_appmenu is at gde-appmenu-user@nongnu.org
+Please visit the main repo page for details.
 
 ## roadmap
 
